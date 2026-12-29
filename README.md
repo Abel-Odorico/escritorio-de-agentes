@@ -20,14 +20,24 @@ Baixe o repositório em **Code > Download ZIP** e abra o `.html` da pasta que qu
 | `6-em-3d-andares` | Escritório 3D em andares | Não |
 | `7-futurista` | Escritório 3D futurista | Não |
 | `8-futurista-com-personas` | **A principal:** troca de personas, painel de TV e tela grande | Não |
+| `9-para-o-grok-bot` | **Para rodar dentro do Grok Bot:** a sala de frente (A) e o andar visto do alto (B) | Sim |
 
 | Versão 6 | Versão 5 | Versão 3 |
 |---|---|---|
 | ![](imagens/versao-6.jpg) | ![](imagens/versao-5.jpg) | ![](imagens/versao-3.jpg) |
 
+## Dentro do Grok Bot
+
+| A, sala de frente | B, andar visto do alto |
+|---|---|
+| ![](imagens/grok-bot-a-dia.jpg) | ![](imagens/grok-bot-b-dia.jpg) |
+| ![](imagens/grok-bot-a-noite.jpg) | ![](imagens/grok-bot-b-noite.jpg) |
+
+Use a pasta [`9-para-o-grok-bot`](9-para-o-grok-bot/LEIA.md). Copie o texto de `prompt-grok-bot.txt`, escolha A ou B na primeira linha e cole no Grok Bot. As versões 1 a 5 usam recursos que a Page dele pode recusar.
+
 ## Busca, ao vivo, alertas e passagens
 
-Estão nas oito versões, no visual de cada uma. Nas versões 1 a 7, use os botões no alto da página; na 8, a busca e as abas.
+Estão em todas as versões, no visual de cada uma. Nas versões 1 a 7, use os botões no alto da página; na 8, a busca e as abas.
 
 - **Buscar agente** por nome, função ou tarefa, e filtrar tudo por ele.
 - **Ao vivo**: relógio, próximas rotinas, quem está trabalhando e o que acabou de acontecer. O sinal diz sempre de quando são os dados e só mostra "Ao vivo" quando eles têm até 75 minutos.
@@ -35,11 +45,12 @@ Estão nas oito versões, no visual de cada uma. Nas versões 1 a 7, use os bot�
 - **Passagens**: a linha do tempo de quem entregou o quê para quem.
 - **Ver uma simulação**: tudo em movimento com fatos inventados, sempre marcado como simulação.
 
-Para o modo ao vivo, sirva a pasta da versão em um site e grave ao lado da página um `ao-vivo.json`, com os mesmos campos dos dados e com `atualizadoEm`. A página confere o arquivo a cada minuto. Aberta direto do computador, use **Carregar dados**. Dentro do Grok Bot, as versões 1 a 5 não buscam dados sozinhas: elas mudam quando o agente regrava o objeto `DADOS`.
+Para o modo ao vivo, sirva a pasta da versão em um site e grave ao lado da página um `ao-vivo.json`, com os mesmos campos dos dados e com `atualizadoEm`. A página confere o arquivo a cada minuto. Aberta direto do computador, use **Carregar dados**. Dentro do Grok Bot, as páginas não buscam dados sozinhas: elas mudam quando o agente regrava o objeto `DADOS`.
 
 ## Usar com os seus agentes
 
 - **Versões 1 a 5:** troque o objeto `DADOS`, no começo do `.tsx`. O arquivo `prompt-grok-bot.txt` traz o pedido pronto para o Grok Bot.
+- **Versão 9:** troque `DADOS` e os nomes em `ROSTOS`. O `prompt-grok-bot.txt` já pede isso.
 - **Versões 6 a 8:** edite `dados.json` e rode `node montar.mjs` (Node 18 ou mais novo, sem instalar nada).
 
 Só o `nome` é obrigatório em cada agente. Agente ou equipe nova ganha lugar sozinho.
@@ -56,7 +67,7 @@ A página mostra o que está nos dados. Ela não se conecta a nenhuma conta nem 
 
 ## Trocar os rostos
 
-Toda versão tem **Avatares** ou **Trocar persona**: escolha outro rosto ou envie uma imagem. A troca fica guardada no navegador. O fundo da foto sai no próprio aparelho, com a pasta `recorte`; por isso, deixe-a no lugar.
+As versões 1 a 8 têm **Avatares** ou **Trocar persona**: escolha outro rosto ou envie uma imagem. A 9 troca só entre os rostos que já estão nela, na aba **Rostos**. A troca fica guardada no navegador. O fundo da foto sai no próprio aparelho, com a pasta `recorte`; por isso, deixe-a no lugar.
 
 ## Licenças
 

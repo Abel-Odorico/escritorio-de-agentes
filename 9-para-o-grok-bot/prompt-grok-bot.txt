@@ -1,0 +1,18 @@
+VERSÃO: A
+REPOSITÓRIO: (cole aqui o endereço deste repositório)
+
+Crie uma Page nova com o escritório de agentes. Na versão, A é a sala de frente e B é o andar visto do alto.
+
+Baixe o arquivo inteiro do repositório, sem alterar:
+A: 9-para-o-grok-bot/A-sala-de-frente/EscritorioA-Sala.canvas.tsx
+B: 9-para-o-grok-bot/B-andar-visto-do-alto/EscritorioB-Andar.canvas.tsx
+
+1. Use o arquivo como está. Não redesenhe, não resuma, não reescreva e não troque por componentes seus. Copie pelo sistema de arquivos.
+2. Não altere nem apague Pages que já existem.
+3. Dentro da Page, troque o objeto DADOS pelos meus agentes reais, com os mesmos campos. Tire todos os exemplos. O que não estiver registrado fica de fora. Não invente.
+4. Em ROSTOS, ponha o nome de cada agente real no lugar dos exemplos, com um rosto diferente para cada um. As opções são as chaves de RETRATOS.
+5. Não mexa no resto do código, no estilo nem nas imagens.
+6. Meus dados ficam só na Page. Não envie nada de volta ao GitHub.
+7. Não crie nem altere rotinas sem me perguntar.
+
+Se o arquivo for recusado pelo tamanho, me mostre o erro exato e use o mesmo endereço com -leve antes de .canvas.tsx. Se não conseguir abrir o GitHub, pare e me peça o arquivo. Em qualquer outro erro, pare e me mostre a mensagem exata e a linha. Não faça uma versão sua.

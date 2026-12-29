@@ -1,0 +1,3 @@
+Crie uma Page nova chamada "Teste do escritório" usando o arquivo Teste.canvas.tsx, que anexei, sem mudar nada. Não altere nenhuma Page que já existe.
+
+São 6 blocos numerados. Se algum for recusado, tire só esse bloco, publique os outros e me diga: o número do bloco, a mensagem de erro exata e o motivo. Diga também qual é o tamanho máximo de arquivo que a Page aceita, se houver.
