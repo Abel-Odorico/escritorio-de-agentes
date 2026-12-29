@@ -1,0 +1,13 @@
+Crie uma Page nova com o arquivo EscritorioDeAgentes.canvas.tsx, sem apagar as Pages que já existem. Não mude o código, as cores nem RETRATOS. Troque só o objeto DADOS, com o que você consegue confirmar agora:
+
+- agentes: estado, tarefa, ultimaAtividade, custo e link de cada um. Preencha ultimaAtividade de todos. Mantenha "persona" como está. Agente novo entra sem persona: a página escolhe um rosto livre. Os bots que só cuidam da página levam "apoio: true".
+- pendencias: só o que depende mesmo de mim, com { texto, agente, desde, link }. Tire o que já foi resolvido.
+- trabalhos: o que está em curso, com { titulo, agente, etapa, desde, prazo }. A etapa é "andamento", "revisao" ou "feito".
+- rotinas: nome, agente, horas e dias. Use frequencia: "mensal" para a rotina mensal.
+- eventos: os últimos 7 dias, do mais novo para o mais antigo, com { quando, agente, para, tipo, texto }. Escreva frases completas de até 10 palavras. É daqui que sai o movimento entre as mesas, então preencha sempre "agente" e "para" (outro agente, "Comando" ou "Memória") e a hora real.
+- consumo: total, ultimos7, inicio e fim do ciclo.
+- atualizadoEm: a hora em que você leu os dados.
+
+Não invente nada. O que não souber, deixe de fora. Não inclua senhas nem dados de clientes. Não crie, pause nem mude nenhuma rotina sem me perguntar. No fim, me diga o que ficou sem dado e se a página abriu certa nos temas claro e escuro.
+
+Não mexa na linha const AVATARES, que guarda os rostos que eu escolhi. Só troque essa linha quando eu mandar o texto de "Copiar para gravar".

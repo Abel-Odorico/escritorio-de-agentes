@@ -1,0 +1,1 @@
+Ponha aqui as fotos novas (JPG, PNG ou WEBP) e rode: node montar.mjs

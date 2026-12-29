@@ -1,0 +1,41 @@
+{
+  "alocacao": {
+    "Gerente": "gerente-blazer",
+    "Coordenação": "gerente-gola",
+    "Painel Ao Vivo": "nora",
+    "Painel Visual": "lia",
+    "Arquitetura": "vera",
+    "Indicadores": "teo",
+    "Alertas": "raul",
+    "Experiência": "yumi",
+    "Revisão": "helena",
+    "Caixa de Entrada": "clara",
+    "Agenda": "olivia",
+    "Conversas": "gerente-podcast",
+    "Menções": "iris",
+    "Pedidos": "celia",
+    "Chamados": "caio",
+    "Construtor de Bots": "gerente-notebook",
+    "Assistente Geral": "gerente-jaqueta",
+    "Biblioteca": "dante",
+    "Triagem": "bento"
+  },
+  "mostrarSemAgente": true,
+  "nomes": {
+    "teo": "Téo",
+    "gerente-blazer": "Gerente de blazer",
+    "gerente-gola": "Gerente de gola alta",
+    "gerente-jaqueta": "Gerente de jaqueta",
+    "gerente-podcast": "Gerente no podcast",
+    "gerente-notebook": "Gerente no notebook",
+    "barba-curta": "Barba curta",
+    "oculos-redondos": "Óculos redondos",
+    "careca-oculos": "Careca de óculos",
+    "ruiva-headset": "Ruiva de headset",
+    "bigode-headset": "Bigode e headset",
+    "loiro-paleto": "Loiro de paletó",
+    "olivia": "Olívia",
+    "iris": "Íris",
+    "celia": "Célia"
+  }
+}

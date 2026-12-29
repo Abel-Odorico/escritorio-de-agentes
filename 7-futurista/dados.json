@@ -1,0 +1,687 @@
+{
+ "nome": "Escritório de Agentes",
+ "dono": {
+  "nome": "Gerente",
+  "papel": "Gerente do escritório",
+  "persona": "gerente-blazer"
+ },
+ "atualizadoEm": "2026-11-09T18:40:00-03:00",
+ "tema": "escuro",
+ "moeda": "USD",
+ "consumo": {
+  "total": 89.15,
+  "ultimos7": 52.4,
+  "inicio": "2026-11-01T00:00:00-03:00",
+  "fim": "2026-11-30T21:00:00-03:00"
+ },
+ "agentes": [
+  {
+   "id": "agente-01",
+   "nome": "Coordenação",
+   "cargo": "Orquestra a equipe e abre o dia",
+   "equipe": "Comando",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T08:47:10-03:00",
+   "custo": 4.1,
+   "persona": "gerente-gola"
+  },
+  {
+   "id": "agente-02",
+   "nome": "Painel Ao Vivo",
+   "cargo": "Atualiza os dados desta página",
+   "equipe": "Bastidores",
+   "estado": "trabalhando",
+   "tarefa": "Atualizando os dados do escritório",
+   "ultimaAtividade": "2026-11-09T18:40:00-03:00",
+   "custo": 6.35,
+   "persona": "oculos-redondos",
+   "apoio": true
+  },
+  {
+   "id": "agente-03",
+   "nome": "Painel Visual",
+   "cargo": "Cuida do visual desta página",
+   "equipe": "Bastidores",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T18:22:00-03:00",
+   "custo": 3.9,
+   "persona": "rabo-de-cavalo",
+   "apoio": true
+  },
+  {
+   "id": "agente-04",
+   "nome": "Indicadores",
+   "cargo": "Acompanha os números do dia",
+   "equipe": "Dados & Qualidade",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T14:12:00-03:00",
+   "custo": 14.2,
+   "persona": "nora"
+  },
+  {
+   "id": "agente-05",
+   "nome": "Alertas",
+   "cargo": "Avisa quando um número sai da faixa",
+   "equipe": "Dados & Qualidade",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T10:20:00-03:00",
+   "custo": 2.15,
+   "persona": "iris"
+  },
+  {
+   "id": "agente-06",
+   "nome": "Experiência",
+   "cargo": "Estuda a experiência de quem usa",
+   "equipe": "Dados & Qualidade",
+   "estado": "trabalhando",
+   "tarefa": "Lendo as respostas da pesquisa",
+   "ultimaAtividade": "2026-11-09T18:31:00-03:00",
+   "custo": 3.4,
+   "persona": "yumi"
+  },
+  {
+   "id": "agente-07",
+   "nome": "Revisão",
+   "cargo": "Confere números e textos antes da entrega",
+   "equipe": "Dados & Qualidade",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T14:35:00-03:00",
+   "custo": 7.8,
+   "persona": "bento"
+  },
+  {
+   "id": "agente-08",
+   "nome": "Caixa de Entrada",
+   "cargo": "Separa e resume os e-mails",
+   "equipe": "Comunicação & Agenda",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T11:04:00-03:00",
+   "custo": 8.6,
+   "persona": "celia"
+  },
+  {
+   "id": "agente-09",
+   "nome": "Agenda",
+   "cargo": "Prepara as reuniões do dia",
+   "equipe": "Comunicação & Agenda",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T07:03:00-03:00",
+   "custo": 2.7,
+   "persona": "olivia"
+  },
+  {
+   "id": "agente-10",
+   "nome": "Conversas",
+   "cargo": "Resume as conversas da equipe",
+   "equipe": "Comunicação & Agenda",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T15:30:00-03:00",
+   "custo": 1.95,
+   "persona": "gerente-podcast"
+  },
+  {
+   "id": "agente-11",
+   "nome": "Menções",
+   "cargo": "Mostra recados sem resposta",
+   "equipe": "Comunicação & Agenda",
+   "estado": "esperando",
+   "tarefa": "Dois recados esperam sua resposta",
+   "ultimaAtividade": "2026-11-09T16:10:00-03:00",
+   "custo": 2.3,
+   "persona": "caio"
+  },
+  {
+   "id": "agente-12",
+   "nome": "Pedidos",
+   "cargo": "Organiza pedidos e aprovações",
+   "equipe": "Pedidos & Suporte",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T13:42:00-03:00",
+   "custo": 5.25,
+   "persona": "raul"
+  },
+  {
+   "id": "agente-13",
+   "nome": "Chamados",
+   "cargo": "Abre e acompanha chamados",
+   "equipe": "Pedidos & Suporte",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T16:48:00-03:00",
+   "custo": 6.1,
+   "persona": "lia"
+  },
+  {
+   "id": "agente-14",
+   "nome": "Construtor de Bots",
+   "cargo": "Cria e ajusta os agentes",
+   "equipe": "Tecnologia & Criação",
+   "estado": "trabalhando",
+   "tarefa": "Testando um agente novo",
+   "ultimaAtividade": "2026-11-09T18:15:00-03:00",
+   "custo": 9.45,
+   "persona": "gerente-notebook"
+  },
+  {
+   "id": "agente-15",
+   "nome": "Arquitetura",
+   "cargo": "Desenha a estrutura desta página",
+   "equipe": "Bastidores",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-06T16:00:00-03:00",
+   "custo": 1.1,
+   "persona": "cabelo-ondulado",
+   "apoio": true
+  },
+  {
+   "id": "agente-16",
+   "nome": "Assistente Geral",
+   "cargo": "Ajuda no que aparecer",
+   "equipe": "Tecnologia & Criação",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T12:05:00-03:00",
+   "custo": 7.25,
+   "persona": "gerente-jaqueta"
+  },
+  {
+   "id": "agente-17",
+   "nome": "Biblioteca",
+   "cargo": "Guarda e organiza os documentos",
+   "equipe": "Tecnologia & Criação",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T09:05:00-03:00",
+   "custo": 1.6,
+   "persona": "barba-curta"
+  },
+  {
+   "id": "agente-18",
+   "nome": "Triagem",
+   "cargo": "Encaminha cada pedido novo",
+   "equipe": "Tecnologia & Criação",
+   "estado": "livre",
+   "ultimaAtividade": "2026-11-09T13:20:00-03:00",
+   "custo": 0.95,
+   "persona": "coque-loiro"
+  },
+  {
+   "id": "p-olivia",
+   "nome": "Olívia",
+   "cargo": "Direção geral",
+   "equipe": "Direção",
+   "estado": "livre",
+   "persona": "olivia",
+   "semRegistro": true
+  },
+  {
+   "id": "p-helena",
+   "nome": "Helena",
+   "cargo": "Estratégia",
+   "equipe": "Direção",
+   "estado": "livre",
+   "persona": "helena",
+   "semRegistro": true
+  },
+  {
+   "id": "p-raul",
+   "nome": "Raul",
+   "cargo": "Mediação",
+   "equipe": "Direção",
+   "estado": "livre",
+   "persona": "raul",
+   "semRegistro": true
+  },
+  {
+   "id": "p-celia",
+   "nome": "Célia",
+   "cargo": "Pessoas e cultura",
+   "equipe": "Direção",
+   "estado": "livre",
+   "persona": "celia",
+   "semRegistro": true
+  },
+  {
+   "id": "p-yumi",
+   "nome": "Yumi",
+   "cargo": "Operações e atendimento",
+   "equipe": "Operação & Produto",
+   "estado": "livre",
+   "persona": "yumi",
+   "semRegistro": true
+  },
+  {
+   "id": "p-iris",
+   "nome": "Íris",
+   "cargo": "Crescimento e vendas",
+   "equipe": "Operação & Produto",
+   "estado": "livre",
+   "persona": "iris",
+   "semRegistro": true
+  },
+  {
+   "id": "p-nora",
+   "nome": "Nora",
+   "cargo": "Produto e tecnologia",
+   "equipe": "Operação & Produto",
+   "estado": "livre",
+   "persona": "nora",
+   "semRegistro": true
+  },
+  {
+   "id": "p-caio",
+   "nome": "Caio",
+   "cargo": "Engenharia",
+   "equipe": "Operação & Produto",
+   "estado": "livre",
+   "persona": "caio",
+   "semRegistro": true
+  },
+  {
+   "id": "p-bento",
+   "nome": "Bento",
+   "cargo": "Redação",
+   "equipe": "Redação & Pesquisa",
+   "estado": "livre",
+   "persona": "bento",
+   "semRegistro": true
+  },
+  {
+   "id": "p-teo",
+   "nome": "Téo",
+   "cargo": "Pesquisa",
+   "equipe": "Redação & Pesquisa",
+   "estado": "livre",
+   "persona": "teo",
+   "semRegistro": true
+  },
+  {
+   "id": "p-clara",
+   "nome": "Clara",
+   "cargo": "Aprendizagem",
+   "equipe": "Redação & Pesquisa",
+   "estado": "livre",
+   "persona": "clara",
+   "semRegistro": true
+  },
+  {
+   "id": "p-malu",
+   "nome": "Malu",
+   "cargo": "Checagem editorial",
+   "equipe": "Redação & Pesquisa",
+   "estado": "livre",
+   "persona": "malu",
+   "semRegistro": true
+  },
+  {
+   "id": "p-lia",
+   "nome": "Lia",
+   "cargo": "Design e experiência",
+   "equipe": "Estúdio Criativo",
+   "estado": "livre",
+   "persona": "lia",
+   "semRegistro": true
+  },
+  {
+   "id": "p-bia",
+   "nome": "Bia",
+   "cargo": "Capas e direção de arte",
+   "equipe": "Estúdio Criativo",
+   "estado": "livre",
+   "persona": "bia",
+   "semRegistro": true
+  },
+  {
+   "id": "p-estela",
+   "nome": "Estela",
+   "cargo": "Direção de vídeo",
+   "equipe": "Estúdio Criativo",
+   "estado": "livre",
+   "persona": "estela",
+   "semRegistro": true
+  },
+  {
+   "id": "p-vera",
+   "nome": "Vera",
+   "cargo": "Cultura e música",
+   "equipe": "Estúdio Criativo",
+   "estado": "livre",
+   "persona": "vera",
+   "semRegistro": true
+  },
+  {
+   "id": "p-dante",
+   "nome": "Dante",
+   "cargo": "Eventos",
+   "equipe": "Descobertas",
+   "estado": "livre",
+   "persona": "dante",
+   "semRegistro": true
+  },
+  {
+   "id": "p-nina",
+   "nome": "Nina",
+   "cargo": "Ciência e descobertas",
+   "equipe": "Descobertas",
+   "estado": "livre",
+   "persona": "nina",
+   "semRegistro": true
+  },
+  {
+   "id": "p-mel",
+   "nome": "Mel",
+   "cargo": "Análise de desempenho",
+   "equipe": "Descobertas",
+   "estado": "livre",
+   "persona": "mel",
+   "semRegistro": true
+  },
+  {
+   "id": "p-lua",
+   "nome": "Lua",
+   "cargo": "Histórias interativas",
+   "equipe": "Descobertas",
+   "estado": "livre",
+   "persona": "lua",
+   "semRegistro": true
+  }
+ ],
+ "rotinas": [
+  {
+   "nome": "Preparo das reuniões do dia",
+   "agente": "Agenda",
+   "horas": [
+    "07:00"
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "nome": "Números da manhã",
+   "agente": "Indicadores",
+   "horas": [
+    "08:00"
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "nome": "Resumo diário do escritório",
+   "agente": "Coordenação",
+   "horas": [
+    "08:45"
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "nome": "Organização dos documentos",
+   "agente": "Biblioteca",
+   "horas": [
+    "09:00"
+   ],
+   "frequencia": "mensal"
+  },
+  {
+   "nome": "Conferência de pedidos",
+   "agente": "Pedidos",
+   "horas": [
+    "09:30"
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "nome": "Resumo de e-mails",
+   "agente": "Caixa de Entrada",
+   "horas": [
+    "11:00",
+    "17:00"
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "nome": "Resumo semanal",
+   "agente": "Coordenação",
+   "horas": [
+    "17:30"
+   ],
+   "dias": [
+    5
+   ]
+  },
+  {
+   "nome": "Atualização da página",
+   "agente": "Painel Visual",
+   "horas": [
+    "07:00"
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "ate": "19:00"
+  },
+  {
+   "nome": "Atualização da página",
+   "agente": "Painel Ao Vivo",
+   "horas": [
+    "07:00"
+   ],
+   "dias": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "ate": "19:00"
+  }
+ ],
+ "rotinasPausadas": 1,
+ "pendencias": [
+  {
+   "texto": "Escolher a capa do relatório",
+   "agente": "Construtor de Bots",
+   "desde": "2026-11-09T15:10:00-03:00"
+  }
+ ],
+ "trabalhos": [
+  {
+   "titulo": "Relatório da semana",
+   "agente": "Indicadores",
+   "etapa": "revisao",
+   "desde": "2026-11-09T14:12:00-03:00",
+   "prazo": "2026-11-11T18:00:00-03:00"
+  },
+  {
+   "titulo": "Leitura da pesquisa",
+   "agente": "Experiência",
+   "etapa": "andamento",
+   "desde": "2026-11-09T10:00:00-03:00",
+   "prazo": "2026-11-12T18:00:00-03:00"
+  },
+  {
+   "titulo": "Agente de boas-vindas",
+   "agente": "Construtor de Bots",
+   "etapa": "andamento",
+   "desde": "2026-11-06T09:00:00-03:00",
+   "prazo": "2026-11-13T18:00:00-03:00"
+  }
+ ],
+ "revisoes": [
+  {
+   "revisor": "Revisão",
+   "revisa": [
+    "Indicadores",
+    "Alertas",
+    "Experiência"
+   ],
+   "foco": "Confere números e fontes antes da entrega"
+  },
+  {
+   "revisor": "Coordenação",
+   "revisa": [
+    "Caixa de Entrada",
+    "Agenda",
+    "Pedidos"
+   ],
+   "foco": "Confere pendências e conflitos de agenda antes do resumo do dia"
+  }
+ ],
+ "eventos": [
+  {
+   "quando": "2026-11-09T16:48:00-03:00",
+   "agente": "Chamados",
+   "para": "Memória",
+   "tipo": "Registro",
+   "texto": "Quatro chamados fechados hoje"
+  },
+  {
+   "quando": "2026-11-09T16:10:00-03:00",
+   "agente": "Menções",
+   "para": "Comando",
+   "tipo": "Aviso",
+   "texto": "Dois recados esperam sua resposta"
+  },
+  {
+   "quando": "2026-11-09T15:30:00-03:00",
+   "agente": "Conversas",
+   "para": "Coordenação",
+   "tipo": "Entrega",
+   "texto": "Resumo das conversas da equipe"
+  },
+  {
+   "quando": "2026-11-09T14:35:00-03:00",
+   "agente": "Revisão",
+   "para": "Indicadores",
+   "tipo": "Decisão",
+   "texto": "Relatório aprovado com um ajuste"
+  },
+  {
+   "quando": "2026-11-09T14:12:00-03:00",
+   "agente": "Indicadores",
+   "para": "Revisão",
+   "tipo": "Pedido",
+   "texto": "Conferir os números do relatório"
+  },
+  {
+   "quando": "2026-11-09T13:42:00-03:00",
+   "agente": "Pedidos",
+   "para": "Memória",
+   "tipo": "Decisão",
+   "texto": "Três pedidos aprovados"
+  },
+  {
+   "quando": "2026-11-09T13:20:00-03:00",
+   "agente": "Triagem",
+   "para": "Pedidos",
+   "tipo": "Entrega",
+   "texto": "Três pedidos novos na fila"
+  },
+  {
+   "quando": "2026-11-09T11:04:00-03:00",
+   "agente": "Caixa de Entrada",
+   "para": "Agenda",
+   "tipo": "Aviso",
+   "texto": "Reunião de terça mudou de horário"
+  },
+  {
+   "quando": "2026-11-09T10:20:00-03:00",
+   "agente": "Alertas",
+   "para": "Indicadores",
+   "tipo": "Aviso",
+   "texto": "Um número saiu da faixa"
+  },
+  {
+   "quando": "2026-11-09T09:31:00-03:00",
+   "agente": "Pedidos",
+   "para": "Memória",
+   "tipo": "Registro",
+   "texto": "Fila de pedidos conferida"
+  },
+  {
+   "quando": "2026-11-09T08:47:10-03:00",
+   "agente": "Coordenação",
+   "para": "Comando",
+   "tipo": "Entrega",
+   "texto": "Resumo do dia enviado"
+  },
+  {
+   "quando": "2026-11-09T08:02:00-03:00",
+   "agente": "Indicadores",
+   "para": "Comando",
+   "tipo": "Entrega",
+   "texto": "Números da manhã prontos"
+  },
+  {
+   "quando": "2026-11-09T07:03:00-03:00",
+   "agente": "Agenda",
+   "para": "Comando",
+   "tipo": "Entrega",
+   "texto": "Três reuniões preparadas"
+  },
+  {
+   "quando": "2026-11-06T17:32:00-03:00",
+   "agente": "Coordenação",
+   "para": "Comando",
+   "tipo": "Entrega",
+   "texto": "Resumo semanal enviado"
+  },
+  {
+   "quando": "2026-11-06T16:00:00-03:00",
+   "agente": "Construtor de Bots",
+   "para": "Memória",
+   "tipo": "Registro",
+   "texto": "Teste do agente novo concluído"
+  }
+ ],
+ "canais": [
+  {
+   "nome": "Canal de Vídeo",
+   "papel": "Vídeos e pauta",
+   "logo": "video"
+  },
+  {
+   "nome": "Rede Profissional",
+   "papel": "Textos e artigos",
+   "logo": "texto"
+  },
+  {
+   "nome": "Rede de Fotos",
+   "papel": "Imagens de produto",
+   "logo": "foto"
+  },
+  {
+   "nome": "Boletim",
+   "papel": "Resumo da semana",
+   "logo": "boletim"
+  }
+ ]
+}
