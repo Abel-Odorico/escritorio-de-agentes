@@ -683,5 +683,18 @@
    "papel": "Resumo da semana",
    "logo": "boletim"
   }
- ]
+ ],
+ "exemplo": true,
+ "limites": {
+  "ciclo": 100,
+  "agente": 12
+ },
+ "aoVivo": {
+  "fonte": "url",
+  "arquivo": "ao-vivo.json",
+  "cadaSegundos": 60,
+  "validadeMinutos": 75,
+  "explica": "Sirva esta pasta em um site e grave ali um arquivo ao-vivo.json, no formato de dados.json. A página confere o arquivo a cada minuto e anima só o que mudou.",
+  "pedido": "Guarde um arquivo ao-vivo.json na pasta do escritório a cada atualização, com os campos de dados.json: atualizadoEm, consumo, agentes, rotinas, pendencias, trabalhos, revisoes e eventos.\n\n1. É sempre o mesmo arquivo: troque o conteúdo.\n2. Em cada agente, preencha estado (livre, trabalhando, esperando ou problema), tarefa, ultimaAtividade e custo. O que não souber, deixe de fora.\n3. Em eventos, traga os dos últimos 7 dias. Quando um agente entregar trabalho a outro, ponha em \"para\" o nome de quem recebeu e em \"tarefa\" o nome do trabalho.\n4. Textos com até 8 palavras, sem senha nem dado pessoal. Não invente nada."
+ }
 }

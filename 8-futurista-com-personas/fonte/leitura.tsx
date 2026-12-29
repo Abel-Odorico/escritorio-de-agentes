@@ -7,7 +7,7 @@ type Agente = {
   custo: number; temCusto: boolean; link: string; persona: string; apoio: boolean; extras: [string, string][];
 };
 type Rotina = { nome: string; agente: string; horas: string[]; ate: string; dias: number[]; frequencia: string };
-type Evento = { quando: number | null; agente: string; para: string; tipo: string; texto: string };
+type Evento = { quando: number | null; agente: string; para: string; tipo: string; texto: string; tarefa: string };
 type Etapa = "programado" | "andamento" | "revisao" | "voce" | "feito";
 type Trabalho = { titulo: string; agente: string; etapa: Etapa; desde: number | null; prazo: number | null; link: string };
 type Revisao = { revisor: string; revisa: string[]; foco: string };
@@ -88,7 +88,7 @@ function ler(bruto: unknown) {
       horas: (Array.isArray(r.horas) ? r.horas : [campo(r, "hora", "time")]).map(texto).filter((h) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(h)), dias: lista(campo(r, "dias", "days")).map(Number).filter((x) => x >= 0 && x <= 6),
     })).filter((r) => r.nome && (r.horas.length || r.frequencia)),
     eventos: objs(campo(o, "eventos", "events")).map((e): Evento => ({
-      quando: data(campo(e, "quando", "when", "date")), agente: texto(campo(e, "agente", "de", "agent", "from")), para: texto(campo(e, "para", "destino", "to", "recipient")), tipo: texto(campo(e, "tipo", "type")) || "Registro", texto: texto(campo(e, "texto", "text", "message")),
+      quando: data(campo(e, "quando", "when", "date")), agente: texto(campo(e, "agente", "de", "agent", "from")), para: texto(campo(e, "para", "destino", "to", "recipient")), tipo: texto(campo(e, "tipo", "type")) || "Registro", texto: texto(campo(e, "texto", "text", "message")), tarefa: texto(campo(e, "tarefa", "trabalho", "task")),
     })).filter((e) => e.texto).sort((a, b) => (b.quando ?? 0) - (a.quando ?? 0)),
     trabalhos: [
       ...objs(campo(o, "trabalhos", "tasks")).map((t) => ({ ...t, etapa: lerEtapa(campo(t, "etapa", "stage", "status")) })),
@@ -131,7 +131,7 @@ const plural = (n: number, um: string, varios: string) => n + " " + (n === 1 ? u
 /* 5. INTELIGÊNCIA. Tudo sai de regras simples sobre os DADOS.         */
 /* ------------------------------------------------------------------ */
 type Vez = { rotina: Rotina; quando: number; estado: "feita" | "sem registro" | "depois"; prova: number | null };
-type Ponto = { titulo: string; detalhe: string; agente: string; quando: number | null; certo: boolean; grave: boolean; link: string };
+type Ponto = { titulo: string; detalhe: string; agente: string; quando: number | null; certo: boolean; grave: boolean; link: string; tipo: "falha" | "rotina" | "custo" | "decisao" | "espera" | "conferir" };
 
 /** Compara cada rotina do dia do retrato com o que ficou registrado perto do horário. */
 function vezesDoDia(e: Escritorio, base: number): Vez[] {
@@ -161,16 +161,16 @@ const ABERTO = /pendent|aguard|esperando|urgente|\berro|falh|bloquead|a aprovar/
 
 function pontos(e: Escritorio, vezes: Vez[], base: number): Ponto[] {
   const r: Ponto[] = [];
-  e.trabalhos.filter((t) => t.etapa === "voce").forEach((t) => r.push({ titulo: t.titulo, detalhe: t.prazo ? "Prazo: " + dia(t.prazo) + " às " + hora(t.prazo) : "Depende da sua decisão", agente: t.agente, quando: t.desde, certo: true, grave: false, link: t.link }));
-  e.agentes.filter((a) => a.estado === "problema" || a.estado === "esperando").forEach((a) => r.push({ titulo: a.tarefa || (a.estado === "problema" ? "Parou com um problema" : "Espera a sua resposta"), detalhe: a.estado === "problema" ? "O agente avisou que está com problema" : "O agente está esperando você", agente: a.nome, quando: a.ultima, certo: true, grave: a.estado === "problema", link: a.link }));
+  e.trabalhos.filter((t) => t.etapa === "voce").forEach((t) => r.push({ titulo: t.titulo, detalhe: t.prazo ? "Prazo: " + dia(t.prazo) + " às " + hora(t.prazo) : "Depende da sua decisão", agente: t.agente, quando: t.desde, certo: true, grave: false, link: t.link, tipo: "decisao" }));
+  e.agentes.filter((a) => a.estado === "problema" || a.estado === "esperando").forEach((a) => r.push({ titulo: a.tarefa || (a.estado === "problema" ? "Parou com um problema" : "Espera a sua resposta"), detalhe: a.estado === "problema" ? "O agente avisou que está com problema" : "O agente está esperando você", agente: a.nome, quando: a.ultima, certo: true, grave: a.estado === "problema", link: a.link, tipo: a.estado === "problema" ? "falha" : "espera" }));
   e.eventos.forEach((x) => {
     const t = liso(x.texto);
     if (x.quando === null || base - x.quando > 2 * DIA || !ABERTO.test(t) || FECHADO.test(t)) return;
     const depois = e.eventos.filter((y) => liso(y.agente) === liso(x.agente) && (y.quando ?? 0) > (x.quando as number));
     if (depois.some((y) => FECHADO.test(liso(y.texto)))) return;
-    r.push({ titulo: x.texto, detalhe: depois[0] ? "Depois disso, às " + hora(depois[0].quando as number) + ": " + depois[0].texto + ". Confira se resolveu." : "Nenhum registro diz que foi resolvido.", agente: x.agente, quando: x.quando, certo: false, grave: false, link: "" });
+    r.push({ titulo: x.texto, detalhe: depois[0] ? "Depois disso, às " + hora(depois[0].quando as number) + ": " + depois[0].texto + ". Confira se resolveu." : "Nenhum registro diz que foi resolvido.", agente: x.agente, quando: x.quando, certo: false, grave: false, link: "", tipo: /falh|\berro/.test(t) ? "falha" : "conferir" });
   });
-  vezes.filter((v) => v.estado === "sem registro").forEach((v) => r.push({ titulo: v.rotina.nome + " sem registro", detalhe: "Era para rodar às " + hora(v.quando) + " e não há registro perto desse horário.", agente: v.rotina.agente, quando: v.quando, certo: false, grave: false, link: "" }));
+  vezes.filter((v) => v.estado === "sem registro").forEach((v) => r.push({ titulo: v.rotina.nome + " sem registro", detalhe: "Era para rodar às " + hora(v.quando) + " e não há registro perto desse horário.", agente: v.rotina.agente, quando: v.quando, certo: false, grave: false, link: "", tipo: "rotina" }));
   return r;
 }
 function projecao(e: Escritorio, base: number): number | null {

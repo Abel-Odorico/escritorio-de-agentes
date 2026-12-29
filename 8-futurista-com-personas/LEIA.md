@@ -15,6 +15,27 @@ Nome, função, equipe, rotinas e consumo são sempre os do agente em produção
 
 Toque na mesa ou em **Resumo** para abrir o painel de TV com os números do dia e do ciclo. Em telas largas, os resumos ficam abertos dos lados do escritório.
 
+## Busca, ao vivo, alertas e passagens
+
+- **Buscar agente** fica no topo; no celular, é a lupa. Aceita nome, função ou equipe. Ao escolher, a página mostra a ficha e filtra consumo, eventos, alertas e o Resumo.
+- **Ao vivo** mostra relógio, próximas rotinas, quem está trabalhando e o que acabou de acontecer. O sinal no topo sempre diz de quando são os dados. Só aparece "Ao vivo" se eles têm até 75 minutos e a fonte está respondendo.
+- **Ver uma simulação** mostra tudo em movimento com fatos inventados. A tela fica marcada como simulação e nada é gravado.
+- **Alertas**: falha, rotina sem registro e custo acima do limite. Os limites iniciais ficam em `limites`, no `dados.json`. Mude em Ações, Alertas e limites.
+- **Passagens**, em Conexões, mostra em ordem quem entregou o quê para quem. Só entram trocas registradas em `eventos`.
+
+### Ligar os dados
+
+O bloco `aoVivo` de `dados.json` diz de onde vêm os dados:
+
+| Campo | Para que serve |
+|---|---|
+| `fonte` | `url`: a página lê o arquivo na mesma pasta de um site |
+| `arquivo` | Nome do arquivo |
+| `cadaSegundos` | De quanto em quanto tempo a página confere |
+| `validadeMinutos` | Depois disso, os dados deixam de aparecer como ao vivo |
+
+O arquivo tem o mesmo formato de `dados.json`, com `atualizadoEm` e `agentes` obrigatórios. Aberta direto da pasta, a página não busca nada sozinha: use **Carregar dados** e escolha o arquivo. Um pedido pronto para o seu agente está em **Ao vivo**, **Como ligar**.
+
 ## Pela pasta (back)
 
 Tudo fica em `personas/`. Não é preciso mexer em mais nada.
