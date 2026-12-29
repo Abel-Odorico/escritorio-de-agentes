@@ -1,4 +1,4 @@
-Crie uma Page nova com o arquivo EscritorioDeAgentes.canvas.tsx, sem apagar as Pages que já existem. Não mude o código, as cores nem RETRATOS. Troque só o objeto DADOS, com o que você consegue confirmar agora:
+Crie uma Page nova com o arquivo EscritorioDeAgentes.canvas.tsx, sem apagar as Pages que já existem. Não mude o código, as cores nem RETRATOS. Troque só o objeto DADOS, com o que você consegue confirmar agora, e apague a linha exemplo:
 
 - agentes: estado, tarefa, ultimaAtividade, custo e link de cada um. Preencha ultimaAtividade de todos. Mantenha "persona" como está. Agente novo entra sem persona: a página escolhe um rosto livre. Os bots que só cuidam da página levam "apoio: true".
 - pendencias: só o que depende mesmo de mim, com { texto, agente, desde, link }. Tire o que já foi resolvido.
@@ -7,6 +7,7 @@ Crie uma Page nova com o arquivo EscritorioDeAgentes.canvas.tsx, sem apagar as P
 - eventos: os últimos 7 dias, do mais novo para o mais antigo, com { quando, agente, para, tipo, texto }. Escreva frases completas de até 10 palavras.
 - consumo: total, ultimos7, inicio e fim do ciclo.
 - atualizadoEm: a hora em que você leu os dados.
+- Em cada evento, "agente" é quem fez e "para" é quem recebeu: o nome de outro agente, "Comando" quando for para mim ou "Memória" quando for só registro. É daí que saem as passagens e os alertas. Em atualizadoEm, use a hora em que você leu os dados, com fuso -03:00: a página só diz "Ao vivo" com dados de até 75 minutos. Se eu pedir limites de custo, use limites: { ciclo, agente }.
 
 Não invente nada. O que não souber, deixe de fora. Não inclua senhas nem dados de clientes. Não crie, pause nem mude nenhuma rotina sem me perguntar. No fim, me diga o que ficou sem dado e se a página abriu certa nos temas claro e escuro.
 

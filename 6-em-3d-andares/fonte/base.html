@@ -42,9 +42,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <div id="nomes"></div>
 <div id="balao" class="balao" hidden></div>
 <header class="topo">
-  <div class="marca"><h1 id="nome"></h1><p class="sub" id="idade"></p></div>
+  <div class="marca"><h1 id="nome"></h1></div>
   <div class="seg modos" role="group" aria-label="O que ver" id="modos"></div>
   <div class="seg temas" role="group" aria-label="Tema" id="temas"></div>
+  <div data-ct-barra></div>
 </header>
 <div class="lupa"><button id="mais" aria-label="Aproximar"></button><button id="menos" aria-label="Afastar"></button><button id="tudo" aria-label="Ver o escritório inteiro"></button><button id="lista" aria-label="Lista da equipe"></button><button id="avatares" aria-label="Avatares" title="Avatares"></button></div>
 <section class="barra" id="barra" aria-label="Controles"></section>
@@ -5008,28 +5009,883 @@ function avAbrir(nome = "") {
   j.focus({ preventScroll: true });
   d.scrollIntoView?.({ block: "nearest" });
 }
+const CT = { "n": 6, "pele": "andares", "lado": "esq", "url": true, "abreNome": "Abrir ficha", "vivo": { "cadaSegundos": 60, "validadeMinutos": 75, "explica": "Sirva esta pasta em um site e grave ali um arquivo ao-vivo.json, no formato de dados.json. A página confere o arquivo a cada minuto e muda só o que mudou. Aberta da pasta, use Carregar dados.", "pedido": "A cada atualização, guarde um arquivo ao-vivo.json na pasta do escritório, com os campos de dados.json.\n\n1. É sempre o mesmo arquivo: troque o conteúdo e não leve a linha exemplo.\n2. Em atualizadoEm, use a hora em que juntou os dados, com o fuso.\n3. Em eventos, diga quem fez (agente) e quem recebeu (para). Se foi para outro agente, use o nome dele. Se foi para mim, use Comando. Se só ficou guardado, use Memória.\n4. Em custo e consumo, use só o que a plataforma informar. Sem o número, deixe de fora.\n5. Não invente nada para preencher espaço.", "arquivo": "ao-vivo.json" }, "css": "body.ct-aberto .ct-barra{visibility:hidden}.ct-selo.ct-selo{right:-9px!important;top:-9px!important}#nomes [data-ct-fora]{opacity:.35}.topo .ct-barra{order:9;width:100%;margin-top:-4px}@media(min-width:760px){.ct-j.ct-j{top:74px!important}body.ct-aberto .lupa{left:402px}body.ct-aberto .barra{left:calc(50% + 194px);width:min(900px,100% - 416px)}}@media(max-width:759px){body.ct-aberto .topo::before{opacity:0}body.ct-aberto{padding:0}}" };
+const CT_MIN = 6e4, CT_DIA = 864e5, CT_DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const ctBrt = (t) => new Date(t - 108e5), ct2 = (n) => String(n).padStart(2, "0"), ctZero = (t) => Math.floor((t - 108e5) / CT_DIA) * CT_DIA + 108e5;
+const ctHora = (t) => ct2(ctBrt(t).getUTCHours()) + ":" + ct2(ctBrt(t).getUTCMinutes()), ctDiaT = (t) => ct2(ctBrt(t).getUTCDate()) + "/" + ct2(ctBrt(t).getUTCMonth() + 1), ctMinutos = (h) => {
+  const [a, b] = h.split(":").map(Number);
+  return a * 60 + (b || 0);
+};
+const ctTxt = (v) => typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "", ctLst = (v) => Array.isArray(v) ? v : [], ctIgual = (a, b) => avLiso(a) === avLiso(b), ctPl = (n, a, b) => n + " " + (n === 1 ? a : b);
+const ctData = (v) => {
+  if (typeof v === "number") return v < 1e12 ? v * 1e3 : v;
+  const t = typeof v === "string" ? Date.parse(v) : NaN;
+  return Number.isNaN(t) ? null : t;
+};
+const ctNum = (v) => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number((v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v).replace(/[^\d.-]/g, "")) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+const ctDura = (ms) => {
+  const m = Math.max(0, Math.round(ms / CT_MIN)), h = Math.floor(m / 60);
+  return m < 60 ? m + " min" : h < 48 ? h + " h" + (m % 60 && h < 12 ? " " + m % 60 + " min" : "") : Math.floor(h / 24) + " dias";
+};
+const ctConta = (t) => {
+  const s = Math.max(0, Math.round((t - Date.now()) / 1e3)), h = Math.floor(s / 3600);
+  return h >= 48 ? Math.floor(h / 24) + " dias" : (h ? h + ":" : "") + ct2(Math.floor(s / 60) % 60) + ":" + ct2(s % 60);
+};
+const ctNomeDia = (t) => {
+  const d = Math.round((ctZero(t) - ctZero(Date.now())) / CT_DIA);
+  return d === 0 ? "hoje" : d === 1 ? "amanhã" : d === -1 ? "ontem" : CT_DIAS[ctBrt(t).getUTCDay()] + ", " + ctDiaT(t);
+};
+const ctFaz = (t) => {
+  const m = Date.now() - t;
+  return m < 0 ? ctHora(t) : m < 45e3 ? "agora" : m < 12 * 36e5 ? "há " + ctDura(m) : ctZero(t) === ctZero(Date.now()) ? ctHora(t) : ctDiaT(t) + ", " + ctHora(t);
+};
+const ctCalmo = () => matchMedia("(prefers-reduced-motion:reduce)").matches, ctPct = (n) => Math.max(0, Math.min(100, n * 100)).toFixed(1);
+function ctEstado(v) {
+  const s = avLiso(v);
+  return /erro|fail|falh|problem|quebr/.test(s) ? "problema" : /esper|aguard|wait|block|bloque|aprov|approv|pend/.test(s) ? "esperando" : /inativ|fora|paus|off|desativ|disabled|arquiv/.test(s) ? "fora" : /trabalh|working|running|rodando|exec|busy|andamento|^ativo|^active/.test(s) ? "trabalhando" : "livre";
+}
+const ctAg = (d) => ctLst(Array.isArray(d) ? d : d?.agentes || d?.agents || d?.bots).map((a) => typeof a === "string" ? { nome: a } : a).filter((a) => a && ctTxt(a.nome || a.name));
+function ctMonta(d) {
+  const base = ctData(d?.atualizadoEm || d?.updatedAt) ?? Date.now(), moeda = ctTxt(d?.moeda) || "USD", dono = ctTxt(d?.dono?.nome || d?.dono) || "Gerente";
+  const ag = ctAg(d).map((a) => ({ nome: ctTxt(a.nome || a.name), cargo: ctTxt(a.cargo || a.title || a.role), equipe: ctTxt(a.equipe || a.team) || "Outros agentes", estado: ctEstado(a.estado || a.status || a.state), tarefa: ctTxt(a.tarefa || a.task), ultima: ctData(a.ultimaAtividade || a.lastActive), custo: ctNum(a.custo ?? a.cost), apoio: !!(a.apoio || a.support), novo: !!a.semRegistro, link: /^(https:|grokbot:)/i.test(ctTxt(a.link || a.url)) ? ctTxt(a.link || a.url) : "" }));
+  const acha = (n) => ag.find((a) => ctIgual(a.nome, n)), ehDono = (n) => /^(comando|voce|dono|gerente|owner|user)$/.test(avLiso(n)) || ctIgual(n, dono) || ctIgual(n, dono.split(" ")[0]);
+  const rot = ctLst(d?.rotinas || d?.routines).filter((r) => r && ctTxt(r.nome || r.name)).map((r) => ({ nome: ctTxt(r.nome || r.name), agente: ctTxt(r.agente || r.agent), horas: (ctLst(r.horas).length ? ctLst(r.horas) : [r.hora || r.time]).map(ctTxt).filter((h) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(h)), ate: ctTxt(r.ate), dias: ctLst(r.dias || r.days).map(Number).filter((n) => n >= 0 && n < 7), frequencia: ctTxt(r.frequencia) })).filter((r) => r.horas.length || r.frequencia);
+  const ev = ctLst(d?.eventos || d?.events || d?.diario).filter((e) => e && ctTxt(e.texto || e.text)).map((e) => {
+    const p = ctTxt(e.para || e.to);
+    return { quando: ctData(e.quando || e.when || e.date), agente: ctTxt(e.agente || e.agent), para: ehDono(p) ? "*dono" : acha(p) ? acha(p).nome : "*memoria", tipo: ctTxt(e.tipo || e.type), texto: ctTxt(e.texto || e.text), tarefa: ctTxt(e.tarefa || e.trabalho) };
+  }).sort((a, b) => (b.quando || 0) - (a.quando || 0));
+  const c = d?.consumo || {}, soma = ag.reduce((s, a) => s + (a.custo || 0), 0), total = ctNum(c.total) ?? soma, sete = ctNum(c.ultimos7 ?? c.sete), ini = ctData(c.inicio), fim = ctData(c.fim);
+  const m = { nome: ctTxt(d?.nome) || "Escritório", dono, base, exemplo: !!d?.exemplo, ag, rot, ev, acha, soma, total, fim, din: (n) => (moeda === "USD" ? "US$" : moeda === "BRL" ? "R$" : moeda) + " " + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), simbolo: moeda === "BRL" ? "R$" : moeda === "USD" ? "US$" : moeda };
+  m.proj = fim && fim > base && (sete || ini) ? total + (sete ? sete / 7 : total / Math.max(1, (base - ini) / CT_DIA)) * ((fim - base) / CT_DIA) : null;
+  m.nomeDe = (p) => p === "*dono" ? "você" : p === "*memoria" ? "a Memória" : p;
+  m.vezes = ctVezes(m, base).filter((v) => !acha(v.rotina.agente)?.apoio);
+  m.feitas = m.vezes.filter((v) => v.estado === "feita").length;
+  m.devidas = m.feitas + m.vezes.filter((v) => v.estado === "falta").length;
+  m.pontos = ctPontos(m, d);
+  return m;
+}
+function ctVezes(m, base) {
+  const zero = ctZero(base), w = ctBrt(base).getUTCDay();
+  return m.rot.filter((r) => !r.frequencia && (!r.dias.length || r.dias.includes(w))).flatMap((r) => {
+    const provas = [...m.ev.filter((x) => ctIgual(x.agente, r.agente)).map((x) => x.quando), ...m.ag.filter((a) => ctIgual(a.nome, r.agente)).map((a) => a.ultima)].filter((x) => x !== null);
+    if (r.ate) {
+      const q = zero + ctMinutos(r.horas[0]) * CT_MIN, fim = Math.min(base, zero + ctMinutos(r.ate) * CT_MIN), p = Math.max(0, ...provas.filter((x) => x >= zero && x <= base));
+      return [{ rotina: r, quando: q, estado: base < q ? "depois" : p && fim - p < 90 * CT_MIN ? "feita" : "falta" }];
+    }
+    return r.horas.map((h) => {
+      const q = zero + ctMinutos(h) * CT_MIN;
+      return { rotina: r, quando: q, estado: provas.some((p) => p >= q - 10 * CT_MIN && p <= q + 120 * CT_MIN) ? "feita" : q + 30 * CT_MIN > base ? "depois" : "falta" };
+    });
+  }).sort((a, b) => a.quando - b.quando);
+}
+function ctSeguir(m, ms = 7 * CT_DIA) {
+  const r = [], t = Date.now();
+  for (let i = 0; i <= Math.ceil(ms / CT_DIA); i++) {
+    const z = ctZero(t) + i * CT_DIA, w = ctBrt(z).getUTCDay();
+    m.rot.forEach((x) => {
+      if (!x.frequencia && !x.ate && (!x.dias.length || x.dias.includes(w))) x.horas.forEach((h) => {
+        const q = z + ctMinutos(h) * CT_MIN;
+        if (q > t && q <= t + ms) r.push({ rotina: x, quando: q });
+      });
+    });
+  }
+  return r.sort((a, b) => a.quando - b.quando);
+}
+function ctPontos(m, d) {
+  const r = [], ABRE = /pendent|aguard|esperando|urgente|\berro|falh|bloquead|a aprovar/, FECHA = /sem (novas? |novos? )?(urgent|pend|erro|falh)|zerad|resolvid|\b0 (urgent|pend|erro)/;
+  ctLst(d?.pendencias).forEach((p) => {
+    const t = ctTxt(p?.texto || p?.titulo || p);
+    if (t) r.push({ tipo: "espera", titulo: t, detalhe: p?.prazo && ctData(p.prazo) ? "Prazo: " + ctDiaT(ctData(p.prazo)) : "Depende da sua decisão.", agente: ctTxt(p?.agente), quando: ctData(p?.quando || p?.desde) });
+  });
+  m.ag.forEach((a) => {
+    if (a.estado === "problema") r.push({ tipo: "falha", titulo: a.tarefa || a.nome + " parou com um problema", detalhe: "O agente avisou que está com problema.", agente: a.nome, quando: a.ultima });
+    else if (a.estado === "esperando") r.push({ tipo: "espera", titulo: a.tarefa || a.nome + " espera a sua resposta", detalhe: "O agente está esperando você.", agente: a.nome, quando: a.ultima });
+  });
+  m.ev.forEach((x) => {
+    const t = avLiso(x.texto);
+    if (x.quando === null || m.base - x.quando > 2 * CT_DIA || !ABRE.test(t) || FECHA.test(t)) return;
+    const depois = m.ev.filter((y) => ctIgual(y.agente, x.agente) && y.quando > x.quando);
+    if (depois.some((y) => FECHA.test(avLiso(y.texto)))) return;
+    r.push({ tipo: /falh|\berro/.test(t) ? "falha" : "conferir", titulo: x.texto, detalhe: depois.length ? "Há registros depois desse. Confira se resolveu." : "Nenhum registro diz que foi resolvido.", agente: x.agente, quando: x.quando });
+  });
+  m.vezes.filter((v) => v.estado === "falta").forEach((v) => r.push({ tipo: "rotina", titulo: v.rotina.nome + " sem registro", detalhe: "Era para rodar às " + ctHora(v.quando) + " e não há registro perto desse horário.", agente: v.rotina.agente, quando: v.quando }));
+  return r;
+}
+const CT_CFG = { arquivo: "ao-vivo.json", cadaSegundos: 60, validadeMinutos: 75, explica: "", pedido: "", ...CT.vivo }, ctChave = "escritorio-central-" + CT.n;
+const CT_AJ0 = { ciclo: 150, agente: 25, de: {}, vistos: {} };
+let ctGuardado = null;
+try {
+  ctGuardado = JSON.parse(localStorage.getItem(ctChave) || "null");
+} catch {
+}
+let ctEmb, ctReal, ctSim = null, M = null, ctAj = { ...CT_AJ0 }, ctFonte = "", ctChecou = 0, ctErro = "", ctRefaz = () => {
+}, ctClaro = false, ctAlertas = [], ctVistos = [], ctPostos = [];
+let ctCaixa = null, ctAba = "agentes", ctQ = "", ctSo = null, ctLimites = false, ctComo = false, ctQual = "tudo", ctPasso = -1, ctToca = false, ctVez = 0, ctRoteiro = null, ctNovos = /* @__PURE__ */ new Map(), ctFilaA = [], ctAvisoT = 0, ctVolta = null, ctBanco = null, ctEspera = 0, ctBusca_ = false, ctEtag = "", ctLigada = false, ctBat = 0, ctAjLido = false, ctAjSujo = false;
+const ctCopia = (v) => JSON.parse(JSON.stringify(v)), ctChaveE = (x) => [ctData(x.quando), avLiso(x.agente), ctTxt(x.texto)].join("|");
+function ctForma(d) {
+  return !CT.umaHora || !d || typeof d !== "object" || Array.isArray(d) || !Array.isArray(d.rotinas) ? d : { ...d, rotinas: d.rotinas.flatMap((r) => r && !r.hora && Array.isArray(r.horas) ? r.horas.map((hora2) => ({ ...r, hora: hora2 })) : [r]) };
+}
+function ctDados(d) {
+  if (d !== ctEmb) {
+    ctEmb = d;
+    ctReal = d;
+    ctSim = null;
+    ctRoteiro = null;
+    ctFonte = "";
+    const g = ctGuardado?.dados;
+    if (g && !ctProblema(g) && (d?.exemplo || ctData(g.atualizadoEm) > (ctData(d?.atualizadoEm) || 0))) {
+      ctReal = ctJuntar(g);
+      ctFonte = "guardado";
+    }
+    ctAj = { ...CT_AJ0, ...d?.limites || {}, ...ctGuardado?.aj || {} };
+    ctRecalcula();
+  }
+  return ctForma(ctSim || ctReal);
+}
+function ctRecalcula() {
+  M = ctMonta(ctSim || ctReal);
+  const c = [];
+  [...M.ag].sort((a, b) => (b.custo || 0) - (a.custo || 0)).forEach((a) => {
+    const l = ctLim(a.nome);
+    if (l > 0 && a.custo > l) c.push({ tipo: "custo", titulo: a.nome + " passou do limite de custo", detalhe: `${M.din(a.custo)} neste ciclo, com limite de ${M.din(l)}.`, agente: a.nome, lim: l, quando: null });
+  });
+  if (ctAj.ciclo > 0 && M.total > ctAj.ciclo) c.push({ tipo: "custo", titulo: "O escritório passou do limite do ciclo", detalhe: `${M.din(M.total)}, com limite de ${M.din(ctAj.ciclo)}.`, agente: "", lim: ctAj.ciclo, quando: null });
+  else if (ctAj.ciclo > 0 && M.proj > ctAj.ciclo) c.push({ tipo: "custo", titulo: "O ciclo deve passar do limite", detalhe: `Projeção de ${M.din(M.proj)}, com limite de ${M.din(ctAj.ciclo)}.`, agente: "", lim: "p" + ctAj.ciclo, quando: null });
+  const P = { falha: 0, rotina: 1, custo: 2, espera: 3, conferir: 4 }, t = [...M.pontos, ...c].sort((a, b) => P[a.tipo] - P[b.tipo]);
+  ctAlertas = t.filter((p) => !ctAj.vistos[ctChaveP(p)]);
+  ctVistos = t.filter((p) => ctAj.vistos[ctChaveP(p)]);
+}
+const ctLim = (n) => ctAj.de[avLiso(n)] ?? ctAj.agente, ctChaveP = (p) => [p.tipo, avLiso(p.agente), p.tipo === "custo" ? p.lim : p.quando, p.tipo === "custo" ? "" : p.titulo].join("|");
+const ctFresco = () => !!ctSim || ["url", "nuvem"].includes(ctFonte) && ctChecou > Date.now() - 6 * CT_MIN && Date.now() - M.base <= CT_CFG.validadeMinutos * CT_MIN || CT.reescrita && !M.exemplo && !ctFonte && Date.now() - M.base <= CT_CFG.validadeMinutos * CT_MIN;
+function ctSinal() {
+  const q = (ctZero(Date.now()) === ctZero(M.base) ? "" : ctDiaT(M.base) + ", ") + ctHora(M.base);
+  if (ctSim) return { k: "sim", t: "Simulação", s: "nada disto aconteceu" };
+  if (ctFresco()) return { k: "vivo", t: "Ao vivo", s: "dados de " + q };
+  if (["url", "nuvem"].includes(ctFonte)) return { k: "atras", t: ctChecou > Date.now() - 6 * CT_MIN ? "Sem dado novo" : "Sem sinal", s: "último dado " + q };
+  return M.exemplo ? { k: "foto", t: "Dados de exemplo", s: ctDiaT(M.base) + ", " + ctHora(M.base) } : { k: "foto", t: "Dados de " + ctDiaT(M.base), s: ctHora(M.base) };
+}
+const ctBate = (a, q) => avLiso([a.nome, a.cargo, a.equipe, a.tarefa].join(" ")).includes(q), ctDele = (n) => {
+  if (!ctSo) return true;
+  const a = M.acha(n);
+  return ctSo.t === "ag" ? ctIgual(n, ctSo.nome) : !!a && a.equipe === ctSo.nome;
+}, ctEvDele = (x) => ctDele(x.agente) || x.para[0] !== "*" && ctDele(x.para);
+function ctLigar(o) {
+  ctClaro = o.claro;
+  ctRefaz = o.refaz;
+  ctPostos = o.postos;
+  ctInicio();
+  setTimeout(ctCena, 0);
+}
+function ctCena() {
+  if (!M) return;
+  ctBarra();
+  const q = avLiso(ctQ), nome = (id) => ctPostos.find((p) => p.id === id)?.nome || "";
+  document.querySelectorAll("[data-posto]").forEach((e) => {
+    const n = nome(e.getAttribute("data-posto"));
+    if (!n) return;
+    const a = M.acha(n), ps = ctAlertas.filter((p) => ctIgual(p.agente, n)), k = ps.some((p) => p.tipo === "falha" || p.tipo === "rotina") ? "falha" : ps.some((p) => p.tipo === "custo") ? "custo" : "", fora = !!a && (!!ctSo && !ctDele(n) || !!q && !ctSo && !ctBate(a, q));
+    e.toggleAttribute("data-ct-fora", fora);
+    let s = e.querySelector(":scope > .ct-selo");
+    if (!k) s?.remove();
+    else {
+      if (!s) {
+        s = document.createElement("i");
+        e.append(s);
+      }
+      s.className = "ct-selo ct-" + k;
+      s.textContent = k === "custo" ? "$" : "!";
+      s.title = ps[0].titulo;
+    }
+  });
+  if (ctCaixa) ctCaixa.classList.toggle("ct-claro", ctClaro);
+  CT.cena?.();
+}
+const CT_I = { lupa: "M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5", x: "M6 6l12 12M18 6L6 18", sino: "M12 3l10 18H2zM12 10v5M12 18v.5", passa: "M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4", vivo: "M12 14a2 2 0 100-4 2 2 0 000 4zM8 8a5.700 5.700 0 000 8M16 8a5.700 5.700 0 010 8M5 5a9.900 9.900 0 000 14M19 5a9.900 9.900 0 010 14", toca: "M7 4l13 8-13 8z", pausa: "M8 5v14M16 5v14", ajuste: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 100-4 2 2 0 000 4zM9 19a2 2 0 100-4 2 2 0 000 4z", abre: "M12 4v11M7 9l5-5 5 5M4 20h16", copia: "M8 8h12v12H8zM16 8V4H4v12h4", gente: "M9 11a4 4 0 100-8 4 4 0 000 8zM2 20c.5-4 3-6 7-6s6.500 2 7 6M17 4a4 4 0 010 7M18 14c2.500.500 3.700 2.500 4 6" };
+const ctIco = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CT_I[k]}"/></svg>`, ctSinalH = () => {
+  const s = ctSinal();
+  return `<i class="ct-luz ct-${s.k}"></i><b>${avEsc(s.t)}</b><span>${avEsc(s.s)}</span>`;
+};
+function ctBarra() {
+  ctEstilo();
+  const n = ctAlertas.length, h = `<button type="button" data-ct="abre" data-v="agentes" class="ct-pro">${ctIco("lupa")}<span>${ctSo ? avEsc(ctSo.nome) : "Buscar agente"}</span></button><button type="button" data-ct="abre" data-v="vivo" class="ct-sin">${ctSinalH()}</button><button type="button" data-ct="abre" data-v="alertas" class="${n ? "ct-tem" : ""}">${ctIco("sino")}<span>${n ? `<b>${n}</b> ${n === 1 ? "alerta" : "alertas"}` : "Sem alertas"}</span></button><button type="button" data-ct="abre" data-v="passagens">${ctIco("passa")}<span>Passagens</span></button>`;
+  document.querySelectorAll("[data-ct-barra]").forEach((e) => {
+    e.className = `ct ct-barra ct-${CT.pele}${ctClaro ? " ct-claro" : ""}`;
+    if (e.ctH !== h) {
+      e.ctH = h;
+      e.innerHTML = h;
+    }
+  });
+}
+function ctAbrir(aba = "agentes") {
+  ctEstilo();
+  ctAba = aba;
+  if (!ctCaixa) {
+    ctVolta = document.activeElement;
+    const d = document.createElement("div");
+    d.className = `ct ct-j ct-${CT.pele} ct-${CT.lado}${ctClaro ? " ct-claro" : ""}`;
+    d.setAttribute("role", "region");
+    d.setAttribute("aria-label", "Central do escritório");
+    d.tabIndex = -1;
+    d.innerHTML = `<div class="ct-topo"><label class="ct-campo">${ctIco("lupa")}<input type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Nome, função ou tarefa" aria-label="Buscar agente"></label><button type="button" data-ct="fecha" class="ct-q" aria-label="Fechar">${ctIco("x")}</button></div><div class="ct-filtro"></div><div class="ct-abas" role="group" aria-label="O que ver"></div><div class="ct-corpo"></div>`;
+    document.body.append(d);
+    ctCaixa = d;
+    document.body.classList.add("ct-aberto", "ct-l-" + CT.lado);
+    const i = d.querySelector("input");
+    i.value = ctQ;
+    i.oninput = () => {
+      ctQ = i.value;
+      if (ctSo) ctSo = null;
+      ctAba = "agentes";
+      ctPinta();
+      ctCena();
+    };
+    i.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        const l = ctAchados();
+        if (l[0] && ctQ.trim()) ctEscolhe({ t: "ag", nome: l[0].nome });
+      }
+    };
+  }
+  ctPinta();
+  CT.abriu?.(true);
+  if (aba === "agentes" && matchMedia("(pointer:fine)").matches) ctCaixa.querySelector("input").focus();
+  else ctCaixa.focus({ preventScroll: true });
+}
+function ctFechar() {
+  if (!ctCaixa) return;
+  ctToca = false;
+  ctVez++;
+  ctCaixa.remove();
+  ctCaixa = null;
+  document.body.classList.remove("ct-aberto", "ct-l-" + CT.lado);
+  ctVolta?.focus?.({ preventScroll: true });
+  CT.abriu?.(false);
+}
+function ctEscolhe(s) {
+  ctSo = s;
+  ctQ = "";
+  ctPasso = -1;
+  ctToca = false;
+  ctVez++;
+  if (ctCaixa) {
+    ctCaixa.querySelector("input").value = "";
+    ctCaixa.querySelector(".ct-corpo").scrollTop = 0;
+  }
+  ctPinta();
+  ctCena();
+  CT.foco(s?.t === "ag" ? [M.acha(s.nome)?.nome || s.nome] : s ? M.ag.filter((a) => a.equipe === s.nome).map((a) => a.nome) : [], !!s && s.t === "ag");
+}
+const ctAchados = () => {
+  const q = avLiso(ctQ), l = M.ag.filter((a) => !q || ctBate(a, q));
+  return q ? l.sort((a, b) => Number(avLiso(b.nome).startsWith(q)) - Number(avLiso(a.nome).startsWith(q)) || Number(avLiso(b.nome).includes(q)) - Number(avLiso(a.nome).includes(q))) : l;
+};
+const ctCaraDe = (n) => {
+  const p = n === "*dono" ? M.dono : n;
+  return n === "*memoria" ? `<span class="av-r ct-mem">${ctIco("copia")}</span>` : avCara(avGente.find((g) => ctIgual(g.nome, p))?.rosto || "", p);
+};
+const CT_EST = { trabalhando: "Trabalhando", esperando: "Espera você", problema: "Com problema", livre: "Livre", fora: "Fora" }, CT_TIPO = { falha: "Falha", rotina: "Sem registro", custo: "Custo", espera: "Espera você", conferir: "A conferir" };
+const ctBot = (v, i, t, c = "") => `<button type="button" data-ct="${v}" class="ct-b ${c}">${i ? ctIco(i) : ""}${t}</button>`;
+function ctPinta() {
+  if (!ctCaixa || !M) return;
+  const n = ctAlertas.filter((p) => ctDele(p.agente)).length, abas = [["agentes", "Agentes"], ["vivo", "Ao vivo"], ["alertas", "Alertas" + (n ? ` <b>${n}</b>` : "")], ["passagens", "Passagens"]];
+  const poe = (s, h) => {
+    const e = ctCaixa.querySelector(s);
+    if (e.ctH !== h) {
+      e.ctH = h;
+      e.innerHTML = h;
+    }
+  };
+  ctCaixa.classList.toggle("ct-claro", ctClaro);
+  poe(".ct-filtro", ctSo ? `<button type="button" data-ct="limpa" class="ct-chip" aria-label="Tirar o filtro ${avEsc(ctSo.nome)}">Só ${avEsc(ctSo.nome)}${ctIco("x")}</button>` : "");
+  poe(".ct-abas", abas.map(([k, t]) => `<button type="button" data-ct="aba" data-v="${k}" aria-pressed="${ctAba === k}">${t}</button>`).join(""));
+  poe(".ct-corpo", (ctSim ? `<div class="ct-tarja"><b>Simulação.</b> Os nomes são dos seus agentes, os acontecimentos são inventados.${ctBot("sai", "x", "Sair")}</div>` : "") + (ctAba === "vivo" ? ctTVivo() : ctAba === "alertas" ? ctTAlertas() : ctAba === "passagens" ? ctTPassagens() : ctTAgentes()));
+}
+function ctEventos(l) {
+  return l.map((x) => `<button type="button" class="ct-l${ctNovos.has(ctChaveE(x)) ? " ct-novo" : ""}" data-ct="ver" data-v="${avEsc(x.agente)}">${ctCaraDe(x.agente)}<span><b>${avEsc(x.texto)}</b><small>${avEsc(x.agente)} para ${avEsc(M.nomeDe(x.para))}</small></span><time>${x.quando ? ctFaz(x.quando) : ""}</time></button>`).join("");
+}
+function ctUso(v, l) {
+  return l > 0 ? `<span class="ct-trilho${v > l ? " ct-passou" : ""}"><i style="width:${ctPct(v / Math.max(l, v))}%"></i></span>` : "";
+}
+function ctTAgentes() {
+  if (ctSo?.t === "ag") {
+    const a = M.acha(ctSo.nome);
+    if (!a) return `<p>Este agente não está mais nos dados.</p>`;
+    const ev = M.ev.filter((x) => ctIgual(x.agente, a.nome) || ctIgual(x.para, a.nome)), ro = M.rot.filter((r) => ctIgual(r.agente, a.nome)), l2 = ctLim(a.nome), al = ctAlertas.filter((p) => ctIgual(p.agente, a.nome)), px = ctSeguir(M).find((v) => ctIgual(v.rotina.agente, a.nome));
+    return `<div class="ct-quem">${ctCaraDe(a.nome)}<div><h3>${avEsc(a.nome)}</h3><p>${avEsc(a.cargo || a.equipe)}</p><p class="ct-est"><i class="ct-p ct-${a.estado}"></i>${a.novo ? "Ainda sem registro" : ctFresco() || M.exemplo ? CT_EST[a.estado] : a.ultima ? "Última atividade em " + ctDiaT(a.ultima) + ", " + ctHora(a.ultima) : "Sem data de atividade"}</p></div></div>${a.tarefa ? `<p class="ct-forte">${avEsc(a.tarefa)}</p>` : ""}${al.map((p) => ctAlerta(p, false)).join("")}<div class="ct-num"><div><b>${a.custo === null ? "Sem dado" : M.din(a.custo)}</b><span>${a.custo && M.soma ? Math.round(a.custo / M.soma * 100) + "% do consumo" : "consumo no ciclo"}</span></div><div><b>${ev.length}</b><span>${ev.length === 1 ? "registro" : "registros"}</span></div><div><b>${px ? ctHora(px.quando) : "Nenhuma"}</b><span>${px ? "próxima, " + ctNomeDia(px.quando) : "rotina a seguir"}</span></div></div>${a.custo !== null && l2 > 0 ? ctUso(a.custo, l2) + `<p>${a.custo > l2 ? "Passou do" : Math.round(a.custo / l2 * 100) + "% do"} limite de ${M.din(l2)}.</p>` : ""}<div class="ct-a">${CT.abre ? ctBot("pagina", "gente", CT.abreNome || "Abrir ficha") : ""}${a.link ? `<a class="ct-b" href="${avEsc(a.link)}">Abrir conversa</a>` : ""}</div><h4>Últimos registros</h4>${ctEventos(ev.slice(0, 6)) || "<p>Nenhum registro deste agente nos dados.</p>"}${ro.length ? `<h4>Rotinas</h4>${ro.map((r) => `<div class="ct-l ct-s"><time>${r.horas.join(", ") || avEsc(r.frequencia)}</time><span><b>${avEsc(r.nome)}</b><small>${r.dias.length ? r.dias.join() === "1,2,3,4,5" ? "seg a sex" : r.dias.map((d) => CT_DIAS[d]).join(", ") : "todos os dias"}</small></span></div>`).join("")}` : ""}`;
+  }
+  const l = ctAchados().filter((a) => ctDele(a.nome)), eq = [...new Set(M.ag.map((a) => a.equipe))];
+  return `${ctQ ? "" : `<div class="ct-f">${eq.map((x) => `<button type="button" data-ct="equipe" data-v="${avEsc(x)}" aria-pressed="${ctSo?.nome === x}">${avEsc(x)}</button>`).join("")}</div>`}<h4>${l.length ? ctPl(l.length, "agente", "agentes") : "Nenhum agente combina com essa busca"}</h4>${l.map((a) => {
+    const p = ctAlertas.find((x) => ctIgual(x.agente, a.nome));
+    return `<button type="button" class="ct-l" data-ct="ver" data-v="${avEsc(a.nome)}">${ctCaraDe(a.nome)}<span><b>${avEsc(a.nome)}</b><small>${avEsc(p ? p.titulo : a.tarefa || a.cargo || a.equipe)}</small></span>${p ? `<i class="ct-tipo ct-${p.tipo}">${CT_TIPO[p.tipo]}</i>` : `<time>${a.custo ? M.din(a.custo) : ""}</time>`}</button>`;
+  }).join("")}`;
+}
+function ctRegua() {
+  const t = Date.now(), a = t - 8 * 36e5, f = t + 4 * 36e5, x = (q) => ctPct((q - a) / (f - a)), hs = [];
+  for (let h = Math.ceil(a / 36e5) * 36e5; h < f; h += 36e5) if (ctBrt(h).getUTCHours() % 3 === 0) hs.push(h);
+  const p = [...M.ev.filter((e) => e.quando >= a && e.quando <= t && ctEvDele(e)).map((e) => [e.quando, "", e.agente, `${ctHora(e.quando)} ${e.agente}: ${e.texto}`]), ...M.vezes.filter((v) => v.estado === "falta" && v.quando >= a && ctDele(v.rotina.agente)).map((v) => [v.quando, "ct-falta", v.rotina.agente, `${ctHora(v.quando)} ${v.rotina.nome} não deixou registro`]), ...ctSeguir(M, 4 * 36e5).filter((v) => ctDele(v.rotina.agente)).map((v) => [v.quando, "ct-vem", v.rotina.agente, `${ctHora(v.quando)} ${v.rotina.nome}, programada`])];
+  return `<div class="ct-regua">${hs.map((h) => `<em style="left:${x(h)}%">${ctHora(h).slice(0, 2)}h</em>`).join("")}<u style="left:${x(t)}%"></u>${p.map(([q, c, n, s]) => `<button type="button" data-ct="ver" data-v="${avEsc(n)}" class="${c}" style="left:${x(q)}%" title="${avEsc(s)}" aria-label="${avEsc(s)}"></button>`).join("")}</div>`;
+}
+const ctRel = () => {
+  const t = Date.now();
+  return ctHora(t) + `<small>:${ct2(ctBrt(t).getUTCSeconds())}</small>`;
+};
+function ctTVivo() {
+  if (ctComo) return `<div class="ct-a">${ctBot("como", "", "Voltar")}</div><h3>Como ligar o modo ao vivo</h3><p>${avEsc(CT_CFG.explica)}</p>${CT_CFG.pedido ? `<textarea rows="9" readonly aria-label="Pedido pronto">${avEsc(CT_CFG.pedido)}</textarea><div class="ct-a">${ctBot("copia", "copia", "Copiar pedido", "ct-cheio")}</div>` : ""}`;
+  const s = ctSinal(), f = ctFresco(), px = ctSeguir(M).filter((v) => ctDele(v.rotina.agente)).slice(0, 4), tr = f || M.exemplo ? M.ag.filter((a) => a.estado === "trabalhando" && ctDele(a.nome)) : [], ev = M.ev.filter(ctEvDele), l = ctAj.ciclo, mx = Math.max(l, M.proj || 0, M.total) * 1.04 || 1;
+  const nota = s.k === "vivo" || s.k === "sim" ? "" : M.exemplo ? "Estes dados são de exemplo. O relógio e a contagem das rotinas são de agora." : s.k === "atras" ? `A fonte está ligada, mas não mandou nada depois de ${ctDiaT(M.base)}, ${ctHora(M.base)}.` : `Nenhuma fonte ligada ainda. O relógio e as próximas rotinas são de agora. Os registros são de ${ctDiaT(M.base)}, ${ctHora(M.base)}.`;
+  return `<div class="ct-rel"><b data-ct-rel>${ctRel()}</b><span class="ct-estado">${ctSinalH()}</span></div>${ctRegua()}${nota ? `<p>${avEsc(nota)} ${avEsc(ctErro)}</p>` : ""}<div class="ct-a">${ctSim ? "" : ctBot("simula", "toca", "Ver uma simulação", "ct-cheio")}${s.k === "vivo" ? "" : ctBot("como", "vivo", "Como ligar")}${ctBot("arquivo", "abre", "Carregar dados")}</div>${tr.length ? `<h4>${M.exemplo && !ctSim ? "Trabalhando, no exemplo" : "Trabalhando agora"}</h4>${tr.slice(0, 5).map((a) => `<button type="button" class="ct-l" data-ct="ver" data-v="${avEsc(a.nome)}">${ctCaraDe(a.nome)}<span><b>${avEsc(a.nome)}</b><small>${avEsc(a.tarefa || a.cargo)}</small></span><i class="ct-pulsa"></i></button>`).join("")}${tr.length > 5 ? `<p>E mais ${tr.length - 5}.</p>` : ""}` : ""}<h4>${f ? "Acontecendo" : "Últimos registros"}</h4>${ctEventos(ev.slice(0, 6)) || "<p>Nenhum registro.</p>"}<h4>A seguir</h4>${px.map((v) => `<button type="button" class="ct-l" data-ct="ver" data-v="${avEsc(v.rotina.agente)}">${ctCaraDe(v.rotina.agente)}<span><b>${avEsc(v.rotina.nome)}</b><small>${ctNomeDia(v.quando)} às ${ctHora(v.quando)}, ${avEsc(v.rotina.agente)}</small></span><time data-ct-conta="${v.quando}">${ctConta(v.quando)}</time></button>`).join("") || "<p>Nenhuma rotina nos próximos 7 dias.</p>"}${M.total ? `<h4>Consumo do ciclo</h4><div class="ct-gasto"><b>${M.din(M.total)}</b><span>${l ? "de " + M.din(l) : "sem limite"}</span></div><span class="ct-trilho ct-alto${l && M.total > l ? " ct-passou" : ""}">${M.proj ? `<i class="ct-proj" style="width:${ctPct(M.proj / mx)}%"></i>` : ""}<i style="width:${ctPct(M.total / mx)}%"></i>${l ? `<u style="left:${ctPct(l / mx)}%"></u>` : ""}</span><p>${M.proj ? `Projeção de ${M.din(M.proj)} até ${ctDiaT(M.fim)}.` : ""} ${M.devidas ? `Rotinas em dia: ${M.feitas} de ${M.devidas}.` : ""}</p>` : ""}`;
+}
+function ctAlerta(p, visto) {
+  const i = (visto ? ctVistos : ctAlertas).indexOf(p);
+  return `<div class="ct-ponto ct-${p.tipo}${visto ? " ct-visto" : ""}"><i class="ct-tipo ct-${p.tipo}">${CT_TIPO[p.tipo]}</i><b>${avEsc(p.titulo)}</b><small>${avEsc(p.detalhe)}</small><div class="ct-a">${p.agente && M.acha(p.agente) && !(ctAba === "agentes") ? `<button type="button" class="ct-b" data-ct="ver" data-v="${avEsc(p.agente)}">Ver ${avEsc(p.agente)}</button>` : ""}<button type="button" class="ct-b" data-ct="${visto ? "volta" : "visto"}" data-v="${i}">${visto ? "Voltar a avisar" : "Já vi"}</button></div></div>`;
+}
+const ctUsoT = (v, l) => v === null ? "sem dado de custo" : l > 0 ? `${M.din(v)}, ${v > l ? "passou do limite" : Math.round(v / l * 100) + "% do limite"}` : `${M.din(v)}, sem aviso`;
+function ctTAlertas() {
+  if (ctLimites) {
+    const c = (id, v2, dica) => `<span class="ct-val"><i>${M.simbolo}</i><input type="text" inputmode="decimal" data-ct-lim="${avEsc(id)}" value="${v2 || v2 === 0 ? String(v2).replace(".", ",") : ""}" placeholder="${dica}" aria-label="Limite em ${M.simbolo}"></span>`;
+    return `<div class="ct-a">${ctBot("limites", "", "Voltar aos alertas")}</div><h3>Limites de custo por ciclo</h3><p>Zero desliga o aviso.${ctAj.meu ? "" : " Os valores iniciais são uma sugestão: ninguém informou um orçamento."}</p><label class="ct-lim"><span><b>Escritório todo</b><small data-ct-uso="*">${ctUsoT(M.total, ctAj.ciclo)}</small></span>${c("ciclo", ctAj.ciclo, "0")}</label><label class="ct-lim"><span><b>Cada agente</b><small>para quem não tem limite próprio</small></span>${c("agente", ctAj.agente, "0")}</label>${[...M.ag].filter((a) => a.custo !== null).sort((a, b) => b.custo - a.custo).map((a) => `<label class="ct-lim"><span><b>${avEsc(a.nome)}</b><small data-ct-uso="${avEsc(a.nome)}">${ctUsoT(a.custo, ctLim(a.nome))}</small></span>${c("=" + avLiso(a.nome), ctAj.de[avLiso(a.nome)], ctAj.agente)}</label>`).join("")}`;
+  }
+  const l = ctAlertas.filter((p) => ctDele(p.agente)), v = ctVistos.filter((p) => ctDele(p.agente));
+  return `<div class="ct-cab"><h3>${l.length ? ctPl(l.length, "alerta aberto", "alertas abertos") : "Nenhum alerta aberto"}</h3>${ctBot("limites", "ajuste", "Limites de custo")}</div>${l.map((p) => ctAlerta(p, false)).join("")}${v.length ? `<h4>Já vistos</h4>${v.map((p) => ctAlerta(p, true)).join("")}` : ""}`;
+}
+const ctTipoP = (p) => p.para === "*dono" ? "voce" : p.para === "*memoria" ? "memoria" : "entre", ctTodasP = () => M.ev.filter((x) => x.quando && M.acha(x.agente) && !ctIgual(x.agente, x.para) && ctEvDele(x)), ctPassa = () => ctTodasP().filter((p) => ctQual === "tudo" || ctTipoP(p) === ctQual).slice(0, 40).reverse();
+function ctTPassagens() {
+  const t = ctTodasP(), l = ctPassa(), n = (k) => t.filter((p) => ctTipoP(p) === k).length;
+  let d = "";
+  return `<div class="ct-cab"><h3>${ctPl(l.length, "passagem", "passagens")}</h3>${l.length ? ctBot("toca", ctToca ? "pausa" : "toca", ctToca ? "Pausar" : "Ver em ordem", "ct-cheio") : ""}</div><div class="ct-f">${[["tudo", "Todas", t.length], ["entre", "Entre agentes", n("entre")], ["voce", "Para você", n("voce")], ["memoria", "Para a Memória", n("memoria")]].map(([k, x, c]) => `<button type="button" data-ct="qual" data-v="${k}" aria-pressed="${ctQual === k}">${x} <b>${c}</b></button>`).join("")}</div>${l.length && !n("entre") ? "<p>Ninguém registrou entrega direta de um agente para outro. Só para você e para a Memória.</p>" : ""}<div class="ct-linha">${l.map((x, i) => [x, i]).reverse().map(([x, i]) => {
+    const h = ctDiaT(x.quando) !== d ? `<h4>${ctNomeDia(x.quando)}</h4>` : "";
+    d = ctDiaT(x.quando);
+    return `${h}<button type="button" data-ct="passa" data-v="${i}" class="ct-pas ct-${ctTipoP(x)}${i === ctPasso ? " ct-aqui" : ""}"><time>${ctHora(x.quando)}</time><span class="ct-dupla">${ctCaraDe(x.agente)}<svg viewBox="0 0 26 12" aria-hidden="true"><path d="M1 6h22M18 1l5 5-5 5"/></svg>${ctCaraDe(x.para)}</span><span class="ct-tx"><b>${avEsc(x.agente)} para ${avEsc(M.nomeDe(x.para))}</b><small>${avEsc(x.texto)}</small></span></button>`;
+  }).join("") || "<p>Quando um agente registrar para quem entregou o trabalho, a passagem aparece aqui.</p>"}</div>`;
+}
+async function ctMostraP(i, segue) {
+  const l = ctPassa(), p = l[i];
+  if (!p) return;
+  ctPasso = i;
+  ctToca = segue;
+  const eu = ++ctVez;
+  ctPinta();
+  ctCaixa?.querySelector(".ct-aqui")?.scrollIntoView({ block: "nearest" });
+  await ctLeva(p);
+  if (eu !== ctVez) return;
+  if (segue && ctToca && i + 1 < l.length) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (eu === ctVez) return ctMostraP(i + 1, true);
+  } else if (segue) {
+    ctToca = false;
+    ctPasso = -1;
+    ctPinta();
+  }
+}
+const ctLeva = (p) => CT.leva ? Promise.resolve(CT.leva(p)) : ctVoa(p);
+async function ctVoa(p) {
+  const id = (n) => ctPostos.find((x) => ctIgual(x.nome, n))?.id, el = (n) => {
+    const s = n === "*dono" ? CT.dono : n === "*memoria" ? CT.memoria : id(n) ? `[data-posto="${CSS.escape(id(n))}"]` : "";
+    const e = s ? document.querySelector(s) : null;
+    return e && e.offsetParent ? e : null;
+  };
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms)), a = el(p.agente), b = el(p.para);
+  if (!a) return espera(1500);
+  const dentro = (r) => r.top > 60 && r.bottom < innerHeight * (innerWidth < 760 && ctCaixa ? 0.4 : 1);
+  if (!dentro(a.getBoundingClientRect())) {
+    a.scrollIntoView({ block: innerWidth < 760 && ctCaixa ? "start" : "center", behavior: ctCalmo() ? "auto" : "smooth" });
+    await espera(ctCalmo() ? 50 : 520);
+  }
+  a.setAttribute("data-ct-acende", "");
+  b?.setAttribute("data-ct-acende", "");
+  if (!b || ctCalmo()) {
+    await espera(1500);
+    a.removeAttribute("data-ct-acende");
+    b?.removeAttribute("data-ct-acende");
+    return;
+  }
+  const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), x1 = A.left + A.width / 2, y1 = A.top + A.height * 0.45, x2 = B.left + B.width / 2, y2 = B.top + Math.min(B.height * 0.45, 120), k = Math.max(50, Math.abs(x1 - x2) * 0.18), d = `M${x1.toFixed(0)} ${y1.toFixed(0)}C${x1.toFixed(0)} ${(y1 - k).toFixed(0)} ${x2.toFixed(0)} ${(y2 - k).toFixed(0)} ${x2.toFixed(0)} ${y2.toFixed(0)}`, v = document.createElement("div");
+  v.className = `ct ct-voo ct-${CT.pele}${ctClaro ? " ct-claro" : ""}`;
+  v.setAttribute("aria-hidden", "true");
+  v.innerHTML = `<svg><path d="${d}" pathLength="1"/></svg><span style="offset-path:path('${d}')">${ctIco("passa")}</span>`;
+  document.body.append(v);
+  await espera(1900);
+  v.remove();
+  a.removeAttribute("data-ct-acende");
+  await espera(500);
+  b.removeAttribute("data-ct-acende");
+}
+const ctOcupado = () => !!ctCaixa && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "") && !!document.activeElement.value;
+function ctProblema(v) {
+  if (!v || typeof v !== "object" || !ctAg(v).length || Array.isArray(v)) return "o arquivo não traz a lista de agentes";
+  const t = ctData(v.atualizadoEm);
+  if (!t) return "o arquivo não diz a hora da atualização";
+  if (t > Date.now() + 5 * CT_MIN) return "a hora da atualização está no futuro";
+  if (!ctEmb?.exemplo && (v.exemplo || v.simulacao)) return "o arquivo é de exemplo";
+  return "";
+}
+function ctJuntar(v) {
+  const base = /* @__PURE__ */ new Map();
+  ctAg(ctEmb).forEach((a) => base.set(avLiso(a.nome), a));
+  const ag = ctAg(v).map((a) => {
+    const { estado, tarefa, ultimaAtividade, custo, semRegistro, ...b } = base.get(avLiso(a.nome)) || {};
+    return { ...b, ...Object.fromEntries(Object.entries(a).filter(([, x]) => x !== null && x !== "" && x !== void 0)) };
+  }), tem = new Set(ag.map((a) => avLiso(a.nome)));
+  if (ctEmb?.exemplo && !v.exemplo) {
+    const { exemplo, aviso, agentes, eventos, rotinas, consumo: consumo2, indicadores, memoria, paineis, limites, ...r } = ctEmb;
+    return { ...r, ...v, agentes: ag };
+  }
+  const visto = /* @__PURE__ */ new Set(), ev = [...ctLst(v.eventos), ...ctLst(ctReal?.eventos)].filter((e) => {
+    if (!e || !ctTxt(e.texto)) return false;
+    const k = ctChaveE(e);
+    return !visto.has(k) && visto.add(k);
+  }).sort((a, b) => (ctData(b.quando) || 0) - (ctData(a.quando) || 0)).slice(0, 300), { consumo, pendencias, trabalhos, ...resto } = ctEmb || {};
+  return { ...resto, ...v, agentes: [...ag, ...ctAg(ctEmb).filter((a) => a.semRegistro && !tem.has(avLiso(a.nome)))], eventos: ev, rotinas: ctLst(v.rotinas).length ? v.rotinas : resto.rotinas };
+}
+function ctChegou(v, fonte) {
+  const ruim = ctProblema(v);
+  if (ruim) {
+    ctErro = "O último arquivo foi recusado: " + ruim + ".";
+    return ruim;
+  }
+  ctErro = "";
+  const t = ctData(v.atualizadoEm), t0 = ctEmb?.exemplo && ctReal === ctEmb && !v.exemplo ? 0 : ctData(ctReal?.atualizadoEm) || 0;
+  if (t < t0) return "os dados da página são mais novos que os do arquivo";
+  if (t === t0) {
+    ctFonte = fonte;
+    ctBarra();
+    return "";
+  }
+  const antes = new Set(ctLst(ctReal?.eventos).map(ctChaveE));
+  ctReal = ctJuntar(v);
+  ctFonte = fonte;
+  ctGrava();
+  if (!ctSim) ctTroca(ctLst(ctReal.eventos).filter((e) => !antes.has(ctChaveE(e)) && Date.now() - (ctData(e.quando) || 0) < 90 * CT_MIN), Date.now() - t < CT_CFG.validadeMinutos * CT_MIN);
+  return "";
+}
+function ctTroca(chegam, alarma) {
+  const antes = new Set([...ctAlertas, ...ctVistos].map(ctChaveP));
+  ctRecalcula();
+  chegam.forEach((e2) => {
+    const k = ctChaveE(e2);
+    ctNovos.set(k, Date.now());
+    setTimeout(() => {
+      ctNovos.delete(k);
+    }, 6e4);
+  });
+  CT.dados?.(ctForma(ctSim || ctReal));
+  ctRefaz();
+  ctCena();
+  if (!ctOcupado() && !(ctLimites && ctAba === "alertas")) ctPinta();
+  if (alarma) ctAlertas.filter((p) => !antes.has(ctChaveP(p)) && p.tipo !== "conferir").slice(0, 2).forEach((p) => {
+    ctFilaA.push(p);
+    if (ctFilaA.length === 1) ctAlarme();
+  });
+  const e = ctMonta({ ...ctSim || ctReal, eventos: chegam }).ev[0];
+  if (e && M.acha(e.agente) && !ctToca) setTimeout(() => ctLeva(e), 150);
+}
+function ctAviso(msg) {
+  const e = document.createElement("div");
+  e.className = `ct ct-aviso ct-${CT.pele}${ctClaro ? " ct-claro" : ""}`;
+  e.setAttribute("role", "status");
+  e.textContent = msg;
+  document.querySelectorAll(".ct-aviso").forEach((x) => x.remove());
+  document.body.append(e);
+  setTimeout(() => e.remove(), 4200);
+}
+function ctAlarme() {
+  clearTimeout(ctAvisoT);
+  document.getElementById("ct-alarme")?.remove();
+  const p = ctFilaA[0];
+  if (!p) return;
+  const e = document.createElement("div");
+  e.id = "ct-alarme";
+  e.className = `ct ct-${CT.pele} ct-${p.tipo}${ctClaro ? " ct-claro" : ""}`;
+  e.setAttribute("role", "alert");
+  e.innerHTML = `${p.agente ? ctCaraDe(p.agente) : ""}<div><small>${ctSim ? "Simulação, " : ""}${CT_TIPO[p.tipo]}${p.agente && !p.titulo.includes(p.agente) ? ", " + avEsc(p.agente) : ""}</small><b>${avEsc(p.titulo)}</b><span>${avEsc(p.detalhe)}</span></div><div class="ct-a"><button type="button" class="ct-b ct-cheio" data-ct="alarme" data-v="ver">Ver</button><button type="button" class="ct-b" data-ct="alarme" data-v="visto">Já vi</button></div>`;
+  document.body.append(e);
+  ctAvisoT = setTimeout(() => {
+    ctFilaA.shift();
+    ctAlarme();
+  }, 9e3);
+}
+function ctGrava() {
+  const v = Object.entries(ctAj.vistos).sort((a, b) => b[1] - a[1]).slice(0, 200);
+  ctAj.vistos = Object.fromEntries(v);
+  if (ctSim) return;
+  try {
+    localStorage.setItem(ctChave, JSON.stringify({ aj: ctAj, dados: ctReal !== ctEmb ? ctReal : void 0 }));
+  } catch {
+  }
+}
+function ctGravaAj() {
+  ctGrava();
+  if (!ctBanco || ctSim) return;
+  ctAjSujo = true;
+  if (!ctAjLido) return;
+  ctAjSujo = false;
+  ctBanco.doc("vivo/ajustes").set(ctCopia(ctAj)).catch(() => ctAviso("Não consegui guardar agora. Vale até você sair."));
+}
+async function ctBuscar() {
+  if (ctBusca_ || document.hidden || Date.now() < ctEspera) return;
+  ctBusca_ = true;
+  const cada = Math.max(20, CT_CFG.cadaSegundos) * 1e3;
+  ctEspera = Date.now() + cada;
+  try {
+    {
+      const r = await fetch(CT_CFG.arquivo, { cache: "no-store" });
+      if (!r.ok) {
+        ctEspera = Date.now() + Math.max(cada, 5 * CT_MIN);
+        throw new Error("sem arquivo");
+      }
+      const v = await r.json();
+      ctChecou = Date.now();
+      ctChegou(v, "url");
+    }
+  } catch (e) {
+  }
+  ctBusca_ = false;
+  ctBarra();
+  if (ctCaixa && ctAba === "vivo") ctPinta();
+}
+const ctSeletor = document.createElement("input");
+ctSeletor.type = "file";
+ctSeletor.accept = "application/json,.json";
+ctSeletor.onchange = async () => {
+  const f = ctSeletor.files?.[0];
+  ctSeletor.value = "";
+  if (!f) return;
+  let v;
+  try {
+    v = JSON.parse(await f.text());
+  } catch {
+    return ctAviso("Não consegui ler esse arquivo. Ele precisa ser um JSON.");
+  }
+  const r = ctChegou(v, "arquivo");
+  ctErro = "";
+  if (r) return ctAviso("Não usei o arquivo: " + r + ".");
+  const t = ctData(v.atualizadoEm);
+  ctAviso(`Dados de ${ctDiaT(t)}, ${ctHora(t)} carregados.`);
+  if (ctBanco && !ctSim) ctBanco.doc("vivo/dados").set({ json: JSON.stringify(v), origem: "arquivo", quando: Date.now() }).catch(() => {
+  });
+};
+function ctNuvem(banco) {
+  ctBanco = banco;
+  if (!banco) return;
+  banco.doc("vivo/ajustes").onSnapshot((s) => {
+    if (s.metadata.fromCache && !s.exists) return;
+    ctAjLido = true;
+    if (ctAjSujo) return ctGravaAj();
+    if (s.exists) {
+      ctAj = { ...CT_AJ0, ...ctAj, ...ctCopia(s.data()) };
+      ctRecalcula();
+      ctCena();
+      if (!ctLimites) ctPinta();
+    }
+  }, () => {
+  });
+  banco.doc("vivo/dados").onSnapshot((s) => {
+    if (!s.exists) return;
+    try {
+      ctChegou(JSON.parse(s.data().json), "arquivo");
+    } catch {
+    }
+  }, () => {
+  });
+}
+function ctInicio() {
+  if (ctLigada) return;
+  ctLigada = true;
+  document.addEventListener("click", ctClique);
+  document.addEventListener("input", ctLimite);
+  document.addEventListener("keydown", ctTeclado);
+  setInterval(ctBate_, 1e3);
+  if (CT.url && /^http/.test(location.protocol)) ctBuscar();
+}
+function ctBate_() {
+  if (document.hidden || !M) return;
+  ctBat++;
+  document.querySelectorAll("[data-ct-rel]").forEach((e) => e.innerHTML = ctRel());
+  document.querySelectorAll("[data-ct-conta]").forEach((e) => e.textContent = ctConta(Number(e.dataset.ctConta)));
+  if (ctBat % 5 === 0) {
+    ctBarra();
+    if (CT.url && /^http/.test(location.protocol)) ctBuscar();
+  }
+  if (ctBat % 20 === 0 && ctCaixa && ctAba === "vivo" && !ctComo && !ctCaixa.querySelector(".ct-corpo:hover")) ctPinta();
+}
+function ctSimular() {
+  if (ctSim) return;
+  const m = ctMonta(ctReal), r = m.ag.filter((a) => !a.apoio && !a.novo && a.estado !== "fora");
+  if (!r.length) return;
+  const t = Date.now(), d = ctCopia(Array.isArray(ctReal) ? { agentes: ctAg(ctReal) } : { ...ctReal, agentes: ctAg(ctReal) }), rv = ctLst(ctReal?.revisoes).map((x) => [m.acha(x?.revisor), m.acha(ctLst(x?.revisa)[0])]).filter(([a, b]) => a && b), ro = m.rot.find((x) => m.acha(x.agente) && !m.acha(x.agente).apoio && !x.ate);
+  const [rev, faz] = rv[0] || [r[1 % r.length], r[0]], livre = r.filter((a) => a !== rev && a !== faz), a1 = ro && m.acha(ro.agente) || livre[0] || r[0], faz2 = livre.filter((a) => a !== a1)[0] || r[0], quebra = livre.filter((a) => a !== a1 && a !== faz2)[0] || r[0], caro = [...r].sort((a, b) => (b.custo || 0) - (a.custo || 0)).find((a) => a.custo && a.custo <= ctLim(a.nome) && a !== quebra) || rev, N = (a) => a.nome;
+  Object.assign(d, { atualizadoEm: new Date(t).toISOString(), eventos: [], pendencias: [], trabalhos: [] });
+  delete d.exemplo;
+  d.agentes.forEach((a) => {
+    if (!a.semRegistro && ctEstado(a.estado) !== "fora") {
+      a.estado = "livre";
+      delete a.tarefa;
+    }
+  });
+  const z = ctZero(t), w = ctBrt(t).getUTCDay();
+  m.rot.forEach((x) => {
+    if (!x.frequencia && !x.ate && m.acha(x.agente) && (!x.dias.length || x.dias.includes(w))) x.horas.forEach((h) => {
+      const q = z + (ctMinutos(h) + 4) * CT_MIN;
+      if (q < t) d.eventos.unshift({ quando: new Date(q).toISOString(), agente: x.agente, para: "Memória", tipo: "Simulação", texto: "Rotina feita: " + x.nome });
+    });
+  });
+  const P = [[{ [N(a1)]: ["trabalhando", ro?.nome || "Rotina da manhã"] }], [{ [N(a1)]: ["livre"], [N(faz)]: ["trabalhando", "Montando o relatório"] }, [N(a1), "Comando", "Rotina concluída, pronta para você"]], [{ [N(rev)]: ["trabalhando", "Conferindo o relatório"] }, [N(faz), N(rev), "Relatório pronto para conferir"]], [{ [N(rev)]: ["livre"], [N(faz)]: ["trabalhando", "Fazendo o ajuste pedido"] }, [N(rev), N(faz), "Conferido, com um ajuste"]], [{ [N(quebra)]: ["problema", "Parou no meio da tarefa"] }], [{ [N(faz)]: ["livre"], [N(faz2)]: ["trabalhando", "Separando os pedidos"] }, [N(faz), "Comando", "Relatório final entregue"]], [{}, null, N(caro)], [{ [N(faz2)]: ["livre"], [N(rev)]: ["trabalhando", "Conferindo a fila"] }, [N(faz2), N(rev), "Pedidos separados"]], [{ [N(quebra)]: ["livre"], [N(rev)]: ["livre"] }, [N(quebra), "Memória", "Voltou a funcionar"]], [{}, [N(rev), "Comando", "Fila conferida, nada pendente"]]];
+  ctRoteiro = { d, P, k: 0, aj: ctCopia(ctAj) };
+  ctSim = ctCopia(d);
+  ctNovos.clear();
+  ctAba = "vivo";
+  ctPasso = -1;
+  ctTroca([], false);
+  ctCaixa?.querySelector(".ct-corpo")?.scrollTo({ top: 0 });
+  const eu = ctRoteiro;
+  setTimeout(() => ctPassoSim(eu), 1600);
+}
+function ctPassoSim(eu) {
+  if (ctRoteiro !== eu) return;
+  const p = eu.P[eu.k++];
+  if (!p) {
+    ctSairSim();
+    return ctAviso("A simulação terminou. Voltaram os dados registrados.");
+  }
+  const [est, ev, caro] = p, d = eu.d, agora = (/* @__PURE__ */ new Date()).toISOString();
+  let mais = 0;
+  d.atualizadoEm = agora;
+  d.agentes.forEach((a) => {
+    const n = a.nome || a.name;
+    if (est[n]) {
+      a.estado = est[n][0];
+      a.tarefa = est[n][1] || "";
+      a.ultimaAtividade = agora;
+    }
+    if (n === caro) {
+      const c = ctNum(a.custo) || 0, s = Math.max(0.5, ctLim(n) - c + 0.8);
+      a.custo = +(c + s).toFixed(2);
+      mais += s;
+    }
+  });
+  if (d.consumo) d.consumo.total = +((ctNum(d.consumo.total) || 0) + mais).toFixed(2);
+  const chegam = ev ? [{ quando: agora, agente: ev[0], para: ev[1], tipo: "Simulação", texto: ev[2] }] : [];
+  d.eventos.unshift(...chegam);
+  ctSim = ctCopia(d);
+  ctTroca(chegam, true);
+  setTimeout(() => ctPassoSim(eu), 4600);
+}
+function ctSairSim() {
+  if (!ctSim) return;
+  ctAj = ctRoteiro.aj;
+  ctRoteiro = null;
+  ctSim = null;
+  ctNovos.clear();
+  ctFilaA = [];
+  ctAlarme();
+  ctVez++;
+  ctToca = false;
+  ctPasso = -1;
+  ctTroca([], false);
+}
+function ctClique(e) {
+  const b = e.target.closest?.("[data-ct]");
+  if (!b) return;
+  const v = b.dataset.v || "";
+  ({
+    abre: () => ctCaixa && ctAba === v ? ctFechar() : ctAbrir(v),
+    fecha: ctFechar,
+    aba: () => {
+      ctAba = v;
+      ctLimites = false;
+      ctComo = false;
+      ctPinta();
+      ctCaixa.querySelector(".ct-corpo").scrollTop = 0;
+    },
+    limpa: () => ctEscolhe(null),
+    ver: () => {
+      if (!M.acha(v)) return;
+      ctAba = "agentes";
+      if (!ctCaixa) ctAbrir("agentes");
+      ctEscolhe({ t: "ag", nome: v });
+    },
+    equipe: () => ctEscolhe(ctSo?.nome === v ? null : { t: "eq", nome: v }),
+    pagina: () => {
+      const n = ctSo?.nome;
+      if (innerWidth < 760) ctFechar();
+      CT.abre(n);
+    },
+    simula: ctSimular,
+    sai: ctSairSim,
+    como: () => {
+      ctComo = !ctComo;
+      ctPinta();
+    },
+    arquivo: () => ctSeletor.click(),
+    limites: () => {
+      ctLimites = !ctLimites;
+      ctPinta();
+    },
+    qual: () => {
+      ctQual = v;
+      ctPasso = -1;
+      ctToca = false;
+      ctVez++;
+      ctPinta();
+    },
+    passa: () => ctMostraP(Number(v), false),
+    toca: () => {
+      if (ctToca) {
+        ctToca = false;
+        ctVez++;
+        ctPinta();
+      } else ctMostraP(ctPasso >= 0 && ctPasso + 1 < ctPassa().length ? ctPasso + 1 : 0, true);
+    },
+    visto: () => ctVer(ctAlertas[Number(v)]),
+    volta: () => ctVer(ctVistos[Number(v)], true),
+    alarme: () => {
+      const p = ctFilaA.shift();
+      ctAlarme();
+      if (!p) return;
+      if (v === "visto") return ctVer(p);
+      if (!ctCaixa) ctAbrir("alertas");
+      if (p.agente) {
+        ctAba = "agentes";
+        ctEscolhe({ t: "ag", nome: p.agente });
+      } else {
+        ctAba = "alertas";
+        ctPinta();
+      }
+    },
+    copia: () => {
+      const t = ctCaixa.querySelector("textarea"), ok = () => ctAviso("Pedido copiado."), jeito = () => {
+        t.focus();
+        t.select();
+        try {
+          document.execCommand("copy") ? ok() : ctAviso("Selecionei o texto. Copie pelo menu do aparelho.");
+        } catch {
+          ctAviso("Selecionei o texto. Copie pelo menu do aparelho.");
+        }
+      };
+      navigator.clipboard?.writeText ? navigator.clipboard.writeText(t.value).then(ok, jeito) : jeito();
+    }
+  })[b.dataset.ct]?.();
+}
+function ctVer(p, volta = false) {
+  if (!p) return;
+  if (volta) delete ctAj.vistos[ctChaveP(p)];
+  else ctAj.vistos[ctChaveP(p)] = Date.now();
+  ctRecalcula();
+  ctCena();
+  ctPinta();
+  ctGravaAj();
+}
+let ctLimT = 0;
+function ctLimite(e) {
+  const i = e.target, k = i.dataset?.ctLim;
+  if (!k) return;
+  const t = i.value.trim(), v = t ? ctNum(t) : null, ruim = !!t && (v === null || v < 0);
+  i.parentElement.classList.toggle("ct-ruim", ruim);
+  if (ruim) return;
+  if (k === "ciclo" || k === "agente") ctAj = { ...ctAj, [k]: v ?? 0 };
+  else {
+    const de = { ...ctAj.de };
+    if (v === null) delete de[k.slice(1)];
+    else de[k.slice(1)] = v;
+    ctAj = { ...ctAj, de };
+  }
+  ctAj.meu = true;
+  ctRecalcula();
+  ctCaixa.querySelectorAll("[data-ct-uso]").forEach((s) => {
+    const n = s.dataset.ctUso;
+    s.textContent = n === "*" ? ctUsoT(M.total, ctAj.ciclo) : ctUsoT(M.acha(n)?.custo ?? null, ctLim(n));
+  });
+  clearTimeout(ctLimT);
+  ctLimT = setTimeout(() => {
+    ctCena();
+    ctGravaAj();
+  }, 400);
+}
+function ctTeclado(e) {
+  if (e.key === "Escape" && ctCaixa?.contains(document.activeElement)) {
+    e.stopPropagation();
+    ctFechar();
+  } else if ((e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.key === "k" && (e.metaKey || e.ctrlKey)) && !avCaixa) {
+    e.preventDefault();
+    ctAbrir("agentes");
+    ctCaixa.querySelector("input").focus();
+  }
+}
+const CT_CORES = {
+  noite: ["--cp:#0A111D;--ca:#142034;--cl:#2C394E;--ct:#E9EFF7;--cs:#A9B7CA;--co:#F3BD68;--cso:#1B1206;--cb:#6FD0FF;--cr:#FF7D72;--cf:5px;--cg:5px;--cx:0 0 44px -12px rgba(111,208,255,.55),0 20px 70px #000;"],
+  marinho: ["--cp:#102238;--ca:#1A3550;--cl:#2B3A4E;--ct:#FAF8F5;--cs:#B5BDC6;--co:#C9A961;--cso:#0B1F3B;--cb:#B2C9BB;--cr:#E8A3B0;--cf:12px;--cg:8px;--cx:0 18px 60px rgba(0,0,0,.5);", "--cp:#FAF8F5;--ca:#EAE5DB;--cl:#DAD5CB;--ct:#0B1F3B;--cs:#5D6670;--co:#85600F;--cso:#FFFFFF;--cb:#3F6B53;--cr:#9C3048;--cx:0 18px 50px rgba(20,30,45,.22);"],
+  andares: ["--cp:#0E2036;--ca:#1A3550;--cl:#2E435A;--ct:#FAF8F5;--cs:#B8C2CC;--co:#DDBD75;--cso:#0B1F3B;--cb:#6FC7D6;--cr:#FFAF9B;--cf:18px;--cg:11px;--cx:0 12px 40px rgba(5,15,30,.5);", "--cp:#FFFDF9;--ca:#EFE8DC;--cl:#DDD3C3;--ct:#0B1F3B;--cs:#4F5A66;--co:#0A4D5C;--cso:#FFFFFF;--cb:#0A6C82;--cr:#A0432F;--cx:0 12px 40px rgba(5,15,30,.24);"],
+  futuro: ["--cp:rgba(9,22,36,.93);--ca:#1A3248;--cl:#29435A;--ct:#F7F6F2;--cs:#B3C1CC;--co:#E9BE69;--cso:#0B1F3B;--cb:#3DBFD3;--cr:#FFAF9B;--cf:22px;--cg:12px;--cx:0 14px 50px rgba(0,0,0,.55),inset 0 0 0 1px #29435A;", "--cp:rgba(252,251,248,.95);--ca:#E9E6DF;--cl:#D3CEC4;--ct:#0B1F3B;--cs:#4B5763;--co:#C9A961;--cso:#0B1F3B;--cb:#0A6C82;--cr:#A0432F;--cx:0 10px 40px rgba(10,25,40,.26),inset 0 0 0 1px #D3CEC4;"]
+};
+const CT_ANIMA = `@keyframes ct-bate{50%{opacity:.35;transform:scale(.8)}}@keyframes ct-entra{from{opacity:0;transform:translateY(14px)}}@keyframes ct-novo{0%{background-color:var(--co)}}@keyframes ct-risca{from{stroke-dashoffset:1}}@keyframes ct-vai{from{offset-distance:0%}to{offset-distance:100%}}`;
+const CT_CSS = `.ct *{box-sizing:border-box;min-width:0;}.ct{font:400 15px/1.4 Texto,"Helvetica Neue",system-ui,sans-serif;color:var(--ct);text-align:left;color-scheme:dark;-webkit-font-smoothing:antialiased;}.ct.ct-claro{color-scheme:light;}
+.ct button,.ct input,.ct textarea{font:inherit;color:inherit;margin:0;letter-spacing:inherit;text-transform:none;}.ct button{border:0;padding:0;background:none;cursor:pointer;box-shadow:none;text-align:left;border-radius:var(--cg);}.ct svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}.ct :focus-visible{outline:3px solid var(--co);outline-offset:2px;}
+.ct b{font-weight:650;color:var(--ct);}.ct small{font-size:14px;color:var(--cs);font-weight:400;}.ct .ct-l:not(.ct-s)>time{max-width:62px;white-space:normal;text-align:right;}.ct time{font-size:14px;color:var(--cs);font-variant-numeric:tabular-nums;white-space:nowrap;}.ct p{margin:8px 0 0;padding:0;font-size:14px;line-height:1.45;color:var(--cs);}
+.ct h3{margin:0;padding:0;border:0;font:700 19px/1.2 Manrope,Texto,sans-serif;letter-spacing:-.01em;color:var(--ct);}.ct h4{margin:20px 0 4px;padding:0;border:0;font:700 15px/1.3 Manrope,Texto,sans-serif;color:var(--ct);}.ct h4::first-letter{text-transform:uppercase;}
+.ct-barra{display:flex;flex-wrap:wrap;gap:8px;}.ct.ct-barra.ct-barra button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;background:linear-gradient(var(--cp),var(--cp));border:1px solid var(--cl);font-size:15px;white-space:nowrap;}.ct.ct-barra.ct-barra button:hover{border-color:var(--co);}.ct.ct-barra.ct-barra .ct-pro{flex:0 1 220px;}.ct-barra .ct-pro span{color:var(--cs);overflow:hidden;text-overflow:ellipsis;}.ct-barra .ct-sin span{color:var(--cs);}.ct-barra .ct-tem svg{color:var(--cr);}
+.ct-luz{flex:none;width:10px;height:10px;border-radius:50%;background:var(--cs);}.ct-luz.ct-vivo{background:#2FC98A;animation:ct-bate 2s infinite;}.ct-luz.ct-sim{background:var(--co);}.ct-luz.ct-atras{background:var(--cr);}
+.ct-j{position:fixed;z-index:2147482000;top:14px;bottom:14px;width:374px;display:flex;flex-direction:column;border-radius:var(--cf);background:linear-gradient(var(--cp),var(--cp));box-shadow:var(--cx);overflow:hidden;outline:0;}.ct-j.ct-dir{right:14px;}.ct-j.ct-esq{left:14px;}.ct-j.ct-futuro{backdrop-filter:blur(18px) saturate(1.3);}.ct-j.ct-noite{border:1px solid #33507A;}
+.ct-topo{display:flex;gap:8px;padding:14px 14px 0;}.ct-campo{flex:1;display:flex;align-items:center;gap:9px;height:46px;padding:0 13px;border-radius:var(--cg);background:linear-gradient(var(--ca),var(--ca));color:var(--cs);}.ct-campo:focus-within{outline:2px solid var(--co);}.ct .ct-campo input{flex:1;height:44px;border:0;background:none;box-shadow:none;outline:0;font-size:16px;color:var(--ct);}.ct .ct-campo input::placeholder{color:var(--cs);opacity:1;}.ct .ct-q{width:46px;height:46px;display:grid;place-items:center;}.ct .ct-q:hover{background:var(--ca);}
+.ct-filtro:empty{display:none;}.ct-filtro{padding:10px 14px 0;}.ct .ct-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;background:linear-gradient(var(--co),var(--co));color:var(--cso);font-weight:650;max-width:100%;}.ct-chip svg{width:15px;height:15px;}
+.ct-abas{display:flex;gap:2px;padding:10px 14px 0;border-bottom:1px solid var(--cl);}.ct .ct-abas button{flex:1 1 auto;min-height:44px;padding:0 6px;text-align:center;font-weight:600;font-size:15px;color:var(--cs);border-radius:0;border-bottom:3px solid transparent;white-space:nowrap;}.ct .ct-abas button[aria-pressed=true]{color:var(--ct);border-bottom-color:var(--co);}.ct .ct-abas b{display:inline-block;min-width:20px;padding:1px 5px;border-radius:10px;background:var(--cr);color:var(--cp);font-size:13px;text-align:center;}
+.ct-corpo{flex:1;overflow:auto;overscroll-behavior:contain;padding:14px 14px 22px;scrollbar-width:thin;scrollbar-color:var(--cl) transparent;}
+.ct .ct-l{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:7px 6px;border-radius:0;border-bottom:1px solid var(--cl);}.ct button.ct-l:hover{background:linear-gradient(var(--ca),var(--ca));}.ct-l>span:not(.av-r){flex:1;display:grid;gap:1px;}.ct-l b{line-height:1.3;}.ct-l small{line-height:1.3;}.ct-s time{width:58px;color:var(--co);white-space:normal;}.ct-novo{animation:ct-novo 2.5s ease-out;}
+.ct .av-r{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:linear-gradient(#0E5468,#0B1F3B);color:#FFFFFF;font-weight:700;font-size:14px;}.ct .av-r img,.ct .av-r svg:not(.ct-mem svg){width:100%;height:100%;object-fit:cover;stroke:none;fill:initial;}.ct .ct-mem svg{width:18px;height:18px;}
+.ct .ct-tipo{flex:none;font-style:normal;font-weight:650;font-size:13px;color:var(--cs);}.ct .ct-tipo.ct-falha,.ct .ct-tipo.ct-rotina{color:var(--cr);}.ct .ct-tipo.ct-custo{color:var(--co);}
+.ct-f{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px;}.ct .ct-f button{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--cl);font-size:14px;color:var(--cs);}.ct .ct-f button[aria-pressed=true]{background:linear-gradient(var(--ca),var(--ca));border-color:var(--co);color:var(--ct);}
+.ct-quem{display:flex;gap:14px;align-items:center;}.ct .ct-quem .av-r{width:76px;height:76px;font-size:24px;}.ct-quem p{margin-top:3px;}.ct .ct-est{display:flex;align-items:center;gap:7px;color:var(--ct);}.ct-p{flex:none;width:9px;height:9px;border-radius:50%;background:var(--cs);}.ct-p.ct-trabalhando{background:var(--cb);}.ct-p.ct-problema{background:var(--cr);}.ct-p.ct-esperando{background:var(--co);}.ct .ct-forte{font-size:16px;color:var(--ct);margin:12px 0;}
+.ct-num{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px;}.ct-num div{display:grid;gap:2px;}.ct-num b{font:700 17px/1.2 Manrope,Texto,sans-serif;font-variant-numeric:tabular-nums;}.ct-num span{font-size:13px;line-height:1.3;color:var(--cs);}
+.ct-trilho{position:relative;display:block;height:7px;border-radius:4px;background:var(--ca);overflow:hidden;}.ct-trilho i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--cb);}.ct-trilho .ct-proj{opacity:.35;}.ct-passou i{background:var(--cr);}.ct-trilho u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--co);}.ct-alto{height:12px;}.ct-gasto{display:flex;align-items:baseline;gap:8px;margin:2px 0 7px;color:var(--cs);}.ct-gasto b{font:700 22px/1.1 Manrope,Texto,sans-serif;}
+.ct-a{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;}.ct .ct-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;border:1px solid var(--cl);border-radius:var(--cg);font-weight:600;font-size:15px;color:var(--ct);text-decoration:none;background:none;}.ct .ct-b:hover{border-color:var(--co);}.ct .ct-b.ct-cheio{background:linear-gradient(var(--co),var(--co));border-color:var(--co);color:var(--cso);}.ct-b svg{width:17px;height:17px;}
+.ct-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}.ct .ct-cab .ct-b{flex:none;}
+.ct-ponto{display:grid;gap:3px;padding:12px 13px;margin-top:10px;border-radius:var(--cg);background:linear-gradient(var(--ca),var(--ca));}.ct-ponto b{font-size:16px;line-height:1.3;}.ct-ponto .ct-a{margin-top:8px;}.ct .ct-ponto .ct-b{border-color:color-mix(in srgb,var(--cs) 45%,transparent);}.ct .ct-ponto .ct-b:hover{border-color:var(--co);}.ct-corpo>.ct-a:first-child{margin-top:0;}.ct .ct-corpo>.ct-a+h3{margin-top:16px;}.ct-visto{opacity:.72;}
+.ct-tarja{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--co);border-radius:var(--cg);font-size:14px;color:var(--cs);}.ct .ct-tarja .ct-b{min-height:40px;margin-left:auto;}
+.ct-rel{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}.ct .ct-rel>b{font:700 46px/1 Manrope,Texto,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}.ct .ct-rel>b small{font-size:22px;font-weight:600;color:var(--co);letter-spacing:0;}.ct-estado{text-align:right;font-size:14px;}.ct-estado .ct-luz{display:inline-block;margin-right:8px;}.ct-estado span{display:block;color:var(--cs);}
+.ct-regua{position:relative;height:58px;margin:16px 6px 4px;}.ct-regua::before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--cl);}.ct-regua em{position:absolute;top:34px;transform:translateX(-50%);font-style:normal;font-size:13px;color:var(--cs);}.ct-regua u{position:absolute;top:0;height:32px;width:3px;margin-left:-1px;border-radius:2px;background:var(--co);}.ct .ct-regua button{position:absolute;top:1px;width:30px;height:30px;margin-left:-15px;display:grid;place-items:center;}.ct-regua button::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--cb);}.ct-regua .ct-falta::after{background:var(--cr);}.ct-regua .ct-vem::after{background:var(--cp);border:2px solid var(--cs);}
+.ct-pulsa{flex:none;width:10px;height:10px;border-radius:50%;background:var(--cb);animation:ct-bate 1.6s infinite;}
+.ct .ct-lim{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--cl);}.ct-lim>span:first-child{display:grid;gap:1px;}.ct-val{flex:none;display:flex;align-items:center;gap:7px;width:112px;height:44px;padding:0 10px;border:1px solid var(--cl);border-radius:var(--cg);}.ct-val:focus-within{border-color:var(--co);}.ct-val.ct-ruim{border-color:var(--cr);}.ct-val i{font-style:normal;font-size:14px;color:var(--cs);}.ct .ct-val input{width:100%;height:40px;border:0;background:none;outline:0;text-align:right;font-size:16px;}
+.ct textarea{display:block;width:100%;margin-top:12px;padding:12px;border:1px solid var(--cl);border-radius:var(--cg);background:linear-gradient(var(--ca),var(--ca));font-size:14px;line-height:1.45;resize:vertical;}
+.ct-linha{position:relative;}.ct .ct-pas{position:relative;display:grid;grid-template-columns:44px 1fr;gap:6px 10px;width:100%;padding:11px 8px 13px 0;border-radius:0;}.ct .ct-pas:hover,.ct .ct-pas.ct-aqui{background:linear-gradient(var(--ca),var(--ca));}.ct-pas::before{content:"";position:absolute;left:49px;top:0;bottom:0;width:2px;background:var(--cl);}.ct-pas::after{content:"";position:absolute;left:44px;top:26px;width:12px;height:12px;border-radius:50%;background:var(--cs);border:2px solid var(--cp);}.ct-pas.ct-entre::after{background:var(--cb);}.ct-pas.ct-voce::after{background:var(--co);}.ct-pas>time{align-self:center;text-align:right;font-size:13px;}.ct-dupla{display:flex;align-items:center;gap:8px;padding-left:16px;color:var(--cs);}.ct .ct-dupla>svg{width:26px;height:12px;}.ct .ct-dupla .av-r{width:36px;height:36px;}.ct-tx{grid-column:2;display:grid;gap:2px;padding-left:16px;}
+#ct-alarme{position:fixed;z-index:2147482500;left:50%;top:16px;translate:-50% 0;width:min(470px,100vw - 24px);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px;padding:14px 16px;border-radius:var(--cf);background:linear-gradient(var(--cp),var(--cp));box-shadow:var(--cx),0 0 0 2px var(--cr);animation:ct-entra .35s;}#ct-alarme.ct-custo{box-shadow:var(--cx),0 0 0 2px var(--co);}#ct-alarme>div:not(.ct-a){display:grid;gap:1px;}#ct-alarme>div:first-child{grid-column:1/-1;}#ct-alarme b{font-size:16px;line-height:1.3;}#ct-alarme span:not(.av-r){font-size:14px;color:var(--cs);}#ct-alarme .av-r{width:52px;height:52px;}#ct-alarme .ct-a{grid-column:1/-1;margin-top:8px;}
+.ct-aviso{position:fixed;z-index:2147482600;left:50%;bottom:24px;translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);padding:12px 18px;border-radius:var(--cg);background:linear-gradient(var(--ct),var(--ct));color:var(--cp);font-weight:600;box-shadow:var(--cx);animation:ct-entra .3s;}
+.ct-voo{position:fixed;inset:0;z-index:2147481000;pointer-events:none;}.ct .ct-none{display:none;}.ct.ct-voo>svg{position:absolute;inset:0;width:100%;height:100%;}.ct-voo path{stroke:var(--co);}.ct.ct-voo>svg path{stroke-width:3;stroke-dasharray:1;animation:ct-risca 1.5s ease-in-out both;}.ct-voo span{position:absolute;left:0;top:0;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--co);offset-rotate:0deg;animation:ct-vai 1.5s ease-in-out both;}.ct.ct-voo span path{stroke:var(--cso);}
+[data-ct-acende]{outline:3px solid #F3C567;outline-offset:3px;border-radius:8px;}.ct-selo{position:absolute;z-index:4;right:2px;top:2px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font:800 14px/1 Manrope,Texto,sans-serif;background:#E5533D;color:#FFFFFF;border:2px solid #0B1F3B;}.ct-selo.ct-custo{background:#F2B93B;color:#0B1F3B;}`;
+const CT_LARGO = `@media(max-width:759px){.ct-j.ct-j{left:0;right:0;top:auto;bottom:0;width:auto;height:min(64vh,560px);border-radius:var(--cf) var(--cf) 0 0;padding-bottom:env(safe-area-inset-bottom);}.ct-barra.ct-barra{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}.ct.ct-barra.ct-barra.ct-barra button{flex:none;}.ct-pro span{max-width:130px;}.ct .ct-pas{padding-right:4px;}body.ct-aberto{padding-bottom:min(64vh,560px);}}@media(max-width:480px){.ct-barra .ct-sin span{display:none;}}`;
+let ctEst = false;
+function ctEstilo() {
+  if (ctEst && document.getElementById("ct-estilo")) return;
+  ctEst = true;
+  const f = (s2) => s2.replace(/;/g, "!important;").replace(/(animation|animation-[a-z]+):([^;}]*)!important/g, "$1:$2"), s = document.createElement("style"), [e, c] = CT_CORES[CT.pele];
+  s.id = "ct-estilo";
+  s.textContent = `.ct{${e}}${c ? `.ct.ct-claro{${c}}` : ""}` + CT_ANIMA + f(CT_CSS) + f(CT_LARGO) + (CT.css || "") + `@media(prefers-reduced-motion:reduce){.ct,.ct *{animation:none!important;transition:none!important}}`;
+  document.head.append(s);
+}
 
 /* ================================================================== */
 /* ESCRITÓRIO ON-LINE. Tudo nasce do bloco "dados", o mesmo do modelo. */
 /* ================================================================== */
 {
-const T = THREE, $ = (id) => document.getElementById(id), E = ler(avVeste(DADOS)), AG = E.agentes, BASE = E.atualizado ?? Date.now(), ZERO = inicioDoDia(BASE);
+const T = THREE, $ = (id) => document.getElementById(id), D0 = ctDados(DADOS), E = ler(avVeste(D0)), AG = E.agentes; let BASE = E.atualizado ?? Date.now(), ZERO = inicioDoDia(BASE);
 const calmo = matchMedia("(prefers-reduced-motion:reduce)").matches, igual = (a, b) => liso(a) === liso(b), achar = (n) => AG.find((a) => igual(a.nome, n));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), din = (n) => (E.moeda === "USD" ? "US$ " : "R$ ") + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const vezes = vezesDoDia(E, BASE).filter((v) => !achar(v.rotina.agente)?.apoio), PTS = pontos(E, vezes, BASE);
+const vezesDaBase = () => vezesDoDia(E, BASE).filter((v) => !achar(v.rotina.agente)?.apoio); let vezes = vezesDaBase(), PTS = pontos(E, vezes, BASE);
 const ehDono = (n) => /^(comando|voce|owner|user)$/.test(liso(n)) || igual(n, E.dono), destino = (n) => (ehDono(n) ? "dono" : achar(n) ? achar(n).id : "memoria"), nomeDe = (id) => (id === "dono" ? "você" : id === "memoria" ? "a Memória" : AG.find((a) => a.id === id).nome);
 const ICO = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = { toca: "M7 4l13 8-13 8z", pausa: "M8 5v14M16 5v14", ant: "M14 6l-6 6 6 6", prox: "M10 6l6 6-6 6", x: "M6 6l12 12M18 6L6 18", mais: "M12 5v14M5 12h14", menos: "M5 12h14", tudo: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", gente: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.500a3.500 3.500 0 010 6.300M18 14.500c2 .8 3.200 2.700 3.500 5.500", segue: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v4M12 18v4M2 12h4M18 12h4", sol: "M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2", lua: "M20 14A8 8 0 0110 4a8 8 0 1010 10z", dia: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.500 2", rede: "M6 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM18 10a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM9 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 6l7.300 1.200M16.500 9.500L10.500 16.500M6.500 8l2 8", mesa: "M3 12h18M5 12v7M19 12v7M8 8a2 2 0 100-4 2 2 0 000 4zM16 8a2 2 0 100-4 2 2 0 000 4z" };
 
 /** O dia em ordem, com o que foi registrado e o que faltou. */
-const PASSOS = (() => {
+const passosDoDia = () => {
   const r = E.eventos.filter((x) => x.quando !== null && x.quando >= ZERO && x.quando <= BASE).map((x) => ({ quando: x.quando, de: achar(x.agente)?.id, quem: x.agente, para: destino(x.para), texto: x.texto, viaja: true, falta: false }));
   for (const v of vezes) {
     if (v.estado === "feita" && !r.some((p) => igual(p.quem, v.rotina.agente) && Math.abs(p.quando - v.prova) < 6 * MIN)) r.push({ quando: v.prova, de: achar(v.rotina.agente)?.id, quem: v.rotina.agente, para: "", texto: v.rotina.nome, viaja: false, falta: false });
     if (v.estado === "sem registro") r.push({ quando: v.quando, de: achar(v.rotina.agente)?.id, quem: v.rotina.agente, para: "", texto: v.rotina.nome + " não deixou registro", viaja: false, falta: true });
   }
   return r.filter((p) => p.de).sort((a, b) => a.quando - b.quando);
-})();
+};
+let PASSOS = passosDoDia();
 /** O que cada um diria, só com o que está nos dados. */
 function fala(a) {
   const ev = E.eventos.find((x) => igual(x.agente, a.nome)), pt = PTS.find((p) => igual(p.agente, a.nome)), px = proximas(E, Date.now(), 7 * DIA).find((v) => igual(v.rotina.agente, a.nome)), f = [];
@@ -5131,10 +5987,10 @@ const LEDS = [], mem = new T.Group(), mx = 6.4; mem.userData.id = "memoria"; mem
 for (let k = 0; k < 3; k++) { mem.add(caixa(1.12, 2.7, 0.9, MAT.rack, (k - 1) * 1.2, 1.35, 0, 0.06)); for (let j = 0; j < 7; j++) { const m = new T.MeshStandardMaterial({ color: "#2c4a63", emissive: "#8fe0ea", emissiveIntensity: 0 }); mem.add(malha(new T.BoxGeometry(0.88, 0.2, 0.03), m, (k - 1) * 1.2, 2.4 - j * 0.33, 0.46, false)); LEDS[j * 3 + k] = m; } }
 mundo.add(mem); clicaveis.push(mem); LUGAR.memoria = { id: "memoria", nome: "Memória", x: mx, y: yDo(TOPO), z: zDo(TOPO), t: TOPO, g: mem, cabeca: new T.Vector3(mx, yDo(TOPO) + 2.7, zDo(TOPO)), frente: new T.Vector3(mx, yDo(TOPO), zDo(TOPO) + 1.45), placa: new T.Vector3(mx, yDo(TOPO) + 3.1, zDo(TOPO) - 0.6), brilho: 0 };
 /* Mural de medições, ao lado do gerente */
-const feitas = vezes.filter((v) => v.estado === "feita").length, devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length;
+let feitas = vezes.filter((v) => v.estado === "feita").length, devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length;
 const mural = new T.Group(); mural.userData.id = "mural"; mural.position.set(solo ? -8.7 : -6.2, yDo(TOPO), zDo(TOPO) - 0.9);
 mural.add(caixa(3.1, 2.1, 0.12, MAT.couro, 0, 2, 0, 0.05), caixa(0.1, 1, 0.1, MAT.metal, -1, 0.5, 0, 0), caixa(0.1, 1, 0.1, MAT.metal, 1, 0.5, 0, 0));
-{ const p = new T.Mesh(new T.PlaneGeometry(2.92, 1.92), new T.MeshBasicMaterial({ map: telinha(876, 576, (g) => { g.fillStyle = "#0B1F3B"; g.fillRect(0, 0, 876, 576); [[String(PTS.length), PTS.length === 1 ? "ponto para conferir" : "pontos para conferir"], [feitas + " de " + devidas, "rotinas com registro"], [din(E.consumo.total), "gastos no ciclo"]].forEach(([n, t], i) => { g.fillStyle = "#E3C684"; g.font = "700 76px Manrope,Texto,sans-serif"; g.fillText(n, 44, 108 + i * 176); g.fillStyle = "#E8EDF1"; g.font = "500 40px Texto,sans-serif"; g.fillText(t, 44, 160 + i * 176); }); }) })); p.position.set(0, 2, 0.07); mural.add(p); }
+const muralT = () => telinha(876, 576, (g) => { g.fillStyle = "#0B1F3B"; g.fillRect(0, 0, 876, 576); [[String(PTS.length), PTS.length === 1 ? "ponto para conferir" : "pontos para conferir"], [feitas + " de " + devidas, "rotinas com registro"], [din(E.consumo.total), "gastos no ciclo"]].forEach(([n, t], i) => { g.fillStyle = "#E3C684"; g.font = "700 76px Manrope,Texto,sans-serif"; g.fillText(n, 44, 108 + i * 176); g.fillStyle = "#E8EDF1"; g.font = "500 40px Texto,sans-serif"; g.fillText(t, 44, 160 + i * 176); }); }), muralM = new T.Mesh(new T.PlaneGeometry(2.92, 1.92), new T.MeshBasicMaterial({ map: muralT() })); muralM.position.set(0, 2, 0.07); mural.add(muralM);
 mundo.add(mural); clicaveis.push(mural); LUGAR.mural = { x: mural.position.x, y: yDo(TOPO), z: zDo(TOPO), g: mural, cabeca: new T.Vector3(mural.position.x, yDo(TOPO) + 3, zDo(TOPO)) };
 
 /* Arena de reunião, na frente */
@@ -5147,7 +6003,7 @@ const quentes = []; [[-6, 0], [6, 0], [-6, 2], [6, 2], [0, TOPO]].forEach(([x, t
 
 /* ---------- Tema ---------- */
 let tema = "claro";
-function vestir(t, guarda) {
+function vestir(t, guarda) { setTimeout(ligarCentral, 0);
   tema = t; const n = t === "escuro"; document.documentElement.classList.toggle("noite", n);
   for (const k in CORES) { const [d, e, b] = CORES[k]; MAT[k].color.set(n ? e : d); if (b) { MAT[k].emissive.set(e); MAT[k].emissiveIntensity = n ? b : 0.12; } }
   ceu.color.set(n ? "#7fa6c8" : "#ffffff"); ceu.groundColor.set(n ? "#14202e" : "#d9d2c6"); ceu.intensity = n ? 1.15 : 2.1; sol.color.set(n ? "#9fc0e6" : "#fff8ea"); sol.intensity = n ? 0.75 : 2.1; quentes.forEach((l) => (l.intensity = n ? 20 : 0));
@@ -5159,7 +6015,7 @@ $("temas").innerHTML = [["claro", "Dia", I.sol], ["escuro", "Noite", I.lua]].map
 /* ---------- Câmera: arrastar passeia, pinça ou roda aproxima, botão direito gira ---------- */
 const olho = { x: 0, y: 2.6, z: -1, d: 34, a: 0, p: 0.42 }, meta = { ...olho }; let L = 1, A = 1, segue = !calmo;
 const estreito = () => L < 820;
-function inteiro() { const f = Math.tan((cam.fov * Math.PI) / 360), util = estreito() ? 0.94 : 1; Object.assign(meta, { x: 0, y: 1.1 + TOPO * 0.73, z: 1.6 - TOPO * PASSO_Z * 0.39, a: 0, p: 0.4, d: Math.max((META + 1.2) / (f * cam.aspect * util) + 5, 14 + TOPO * 7) }); if (L < 600) meta.d = Math.min(meta.d, 32 + TOPO * 5); }
+function inteiro() { const f = Math.tan((cam.fov * Math.PI) / 360), util = (estreito() ? 0.94 : 1) * (ctCaixa && L >= 760 ? (L - 388) / L : 1); Object.assign(meta, { x: 0, y: 1.1 + TOPO * 0.73, z: 1.6 - TOPO * PASSO_Z * 0.39, a: 0, p: 0.4, d: Math.max((META + 1.2) / (f * cam.aspect * util) + 5, 14 + TOPO * 7) }); if (L < 600) meta.d = Math.min(meta.d, 32 + TOPO * 5); }
 function mirar(v, d, dy = 0) { Object.assign(meta, { x: v.x, y: v.y + dy, z: v.z, d, a: T.MathUtils.clamp(v.x * -0.012, -0.16, 0.16), p: 0.3 }); }
 const perto = () => (estreito() ? 15 : 14);
 function limites() { meta.d = T.MathUtils.clamp(meta.d, 7, 60); meta.x = T.MathUtils.clamp(meta.x, -META, META); meta.z = T.MathUtils.clamp(meta.z, fundoZ, 11); meta.y = T.MathUtils.clamp(meta.y, 0.8, yDo(TOPO) + 3); meta.a = T.MathUtils.clamp(meta.a, -0.65, 0.65); meta.p = T.MathUtils.clamp(meta.p, 0.12, 1.1); }
@@ -5220,6 +6076,7 @@ function pintarAte(i, vez) {
     else { falta = !!u?.falta; nota = falta ? "Sem registro às " + hora(u.quando) : u ? "Registro às " + hora(u.quando) : fim ? (a.ultima ? (a.ultima >= ZERO ? "Ativo às " + hora(a.ultima) : "Ativo em " + dia(a.ultima)) : "Última: sem data") : ""; const vivo = meus.some((p) => !p.falta) || (fim && a.ultima >= ZERO && a.ultima !== null); l.luz.emissiveIntensity = vivo ? 1 : 0; l.vivo = vivo; empilha(l, meus.filter((p) => !p.falta).length); }
     b.innerHTML = `<em>${esc(l.nome)}</em>` + (nota ? `<small>${esc(nota)}</small>` : ""); b.className = (id === "dono" ? "chefe " : "") + (falta ? "falta " : "") + (id === vez ? "vez" : "");
   }
+  setTimeout(ctCena, 0);
 }
 const folhaG = new T.BoxGeometry(0.42, 0.035, 0.32);
 function empilha(l, n) { while (l.papeis.children.length > Math.min(8, n)) l.papeis.remove(l.papeis.children[0]); while (l.papeis.children.length < Math.min(8, n)) { const k = l.papeis.children.length, f = malha(folhaG, MAT.papel, 0, 0.02 + k * 0.04, 0, false); f.rotation.y = ((k * 7) % 5) * 0.09 - 0.18; l.papeis.add(f); } }
@@ -5251,7 +6108,7 @@ let foco = null; function destacar(ids) { foco = ids ? new Set(ids) : null; }
 
 /* ---------- Modo 2: conexões ---------- */
 const arcos = new T.Group(); cena.add(arcos); let filtro = "tudo";
-const LIGA = (() => { const m = {}; E.eventos.forEach((x) => { const a = achar(x.agente); if (!a) return; const p = destino(x.para), k = a.id + ">" + p; if (a.id !== p) (m[k] ||= { de: a.id, para: p, n: 0, tipo: "troca", foco: "" }).n++; }); E.revisoes.forEach((r) => { const a = achar(r.revisor); if (a) r.revisa.forEach((n) => { const b = achar(n); if (b) m[a.id + "r" + b.id] = { de: a.id, para: b.id, n: 1, tipo: "revisao", foco: r.foco }; }); }); return Object.values(m); })();
+const ligacoes = () => { const m = {}; E.eventos.forEach((x) => { const a = achar(x.agente); if (!a) return; const p = destino(x.para), k = a.id + ">" + p; if (a.id !== p) (m[k] ||= { de: a.id, para: p, n: 0, tipo: "troca", foco: "" }).n++; }); E.revisoes.forEach((r) => { const a = achar(r.revisor); if (a) r.revisa.forEach((n) => { const b = achar(n); if (b) m[a.id + "r" + b.id] = { de: a.id, para: b.id, n: 1, tipo: "revisao", foco: r.foco }; }); }); return Object.values(m); }; let LIGA = ligacoes();
 function conexoes(so) {
   arcos.clear(); const ver = LIGA.filter((l) => (so ? l.de === so || l.para === so : filtro === "tudo" || l.tipo === filtro)), cor = { troca: tema === "claro" ? "#0A4D5C" : "#6FD0DF", revisao: tema === "claro" ? "#B85C4E" : "#F0CD84" };
   ver.forEach((l, i) => { const a = LUGAR[l.de].cabeca, b = LUGAR[l.para].cabeca, m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + 0.9 + a.distanceTo(b) * 0.13; const c = new T.QuadraticBezierCurve3(a, m, b), o = new T.Mesh(new T.TubeGeometry(c, 48, 0.03 + Math.min(6, l.n) * 0.014, 8), new T.MeshBasicMaterial({ color: cor[l.tipo], transparent: true, opacity: 0.85, depthTest: false })); o.renderOrder = 8; const s = new T.Mesh(new T.SphereGeometry(0.15, 14, 14), new T.MeshBasicMaterial({ color: tema === "claro" ? "#0B1F3B" : "#fff", depthTest: false })); s.renderOrder = 9; s.userData = { c, f: (i * 0.37) % 1 }; arcos.add(o, s); });
@@ -5309,7 +6166,7 @@ function trocar(m) {
 $("modos").innerHTML = [["dia", "O dia", I.dia], ["rede", "Conexões", I.rede], ["reuniao", "Reunião", I.mesa]].map(([k, n, d]) => `<button data-m="${k}">${ICO(d)}${n}</button>`).join(""); $("modos").onclick = (e) => { const b = e.target.closest("button"); if (b) trocar(b.dataset.m); };
 $("mais").innerHTML = ICO(I.mais); $("menos").innerHTML = ICO(I.menos); $("tudo").innerHTML = ICO(I.tudo); $("lista").innerHTML = ICO(I.gente); $("fecha").innerHTML = ICO(I.x);
 /* ---------- Avatares: troca o rosto em cena, sem recarregar ---------- */
-function ligarAvatares() { avLigar([{ nome: E.dono, sub: E.papel, rosto: E.personaDono }, ...AG.map((a) => ({ nome: a.nome, sub: a.cargo || a.equipe, rosto: E.rostos[a.id] || "" }))], tema !== "escuro", () => { const n = ler(avVeste(DADOS)); E.rostos = n.rostos; E.personaDono = n.personaDono; for (const id in LUGAR) { const l = LUGAR[id], p = id === "dono" ? E.personaDono : E.rostos[id]; if (!l.b) continue; const o = busto(p, l.nome, l.tam); viradas.splice(viradas.indexOf(o), 1); l.b.material.map = o.material.map; l.b.material.needsUpdate = true; } ligarAvatares(); if (aberto && aberto !== "lista" && aberto !== "mural" && !$("ficha").hidden) abrir(aberto); else if (aberto === "lista") lista(); }); }
+function ligarAvatares() { avLigar([{ nome: E.dono, sub: E.papel, rosto: E.personaDono }, ...AG.map((a) => ({ nome: a.nome, sub: a.cargo || a.equipe, rosto: E.rostos[a.id] || "" }))], tema !== "escuro", () => { const n = ler(avVeste(D0)); E.rostos = n.rostos; E.personaDono = n.personaDono; for (const id in LUGAR) { const l = LUGAR[id], p = id === "dono" ? E.personaDono : E.rostos[id]; if (!l.b) continue; const o = busto(p, l.nome, l.tam); viradas.splice(viradas.indexOf(o), 1); l.b.material.map = o.material.map; l.b.material.needsUpdate = true; } ligarAvatares(); if (aberto && aberto !== "lista" && aberto !== "mural" && !$("ficha").hidden) abrir(aberto); else if (aberto === "lista") lista(); }); }
 $("avatares").innerHTML = ICO("M10 11a4 4 0 100-8 4 4 0 000 8zM3 20c.5-4 3-6 7-6 1 0 1.900.100 2.700.400M15 17h6l-2-2M21 20h-6l2 2"); $("avatares").onclick = () => { ligarAvatares(); avAbrir(); }; ligarAvatares();
 /* ---------- No claude.ai, as trocas ficam no próprio link; fora dele, neste navegador ---------- */
 if (window.claude?.use) {
@@ -5333,7 +6190,26 @@ if (window.claude?.use) {
 
 $("mais").onclick = () => { soltar(); meta.d *= 0.78; limites(); }; $("menos").onclick = () => { soltar(); meta.d *= 1.28; limites(); }; $("tudo").onclick = () => { fechar(); inteiro(); }; $("lista").onclick = lista; $("fecha").onclick = () => { fechar(); inteiro(); };
 addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT") return; const k = { ArrowLeft: [-1.2, 0], ArrowRight: [1.2, 0], ArrowUp: [0, -1.2], ArrowDown: [0, 1.2] }[e.key]; if (k) { soltar(); meta.x += k[0]; meta.z += k[1]; limites(); } else if (e.key === "Escape") { fechar(); inteiro(); } });
-$("nome").textContent = E.nome; $("idade").textContent = "Retrato de " + dia(BASE) + ", " + hora(BASE) + (Date.now() - BASE > 12 * 36e5 ? ". Falta atualizar" : "");
+$("nome").textContent = E.nome; 
+
+/* ---------- Central: busca, ao vivo, alertas e passagens. O painel fica em central.ts; aqui está o que ele faz na cena ---------- */
+/** Troca os dados com a cena aberta. Quem entrou no time agora ganha mesa na próxima abertura. */
+CT.dados = (d) => {
+  const n = ler(avVeste(d)); n.agentes.forEach((a) => { const o = AG.find((x) => igual(x.nome, a.nome)); if (o) Object.assign(o, a, { id: o.id, persona: o.persona, extras: a.extras.filter((x) => !/^sem registro$/i.test(x[0])) }); }); const { agentes, rostos, personaDono, ...resto } = n; Object.assign(E, resto);
+  BASE = E.atualizado ?? Date.now(); ZERO = inicioDoDia(BASE); vezes = vezesDaBase(); PTS = pontos(E, vezes, BASE); PASSOS = passosDoDia(); LIGA = ligacoes(); feitas = vezes.filter((v) => v.estado === "feita").length; devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length;
+  toca = false; vez++; limpar(); idx = PASSOS.length; for (const a of AG) if (LUGAR[a.id] && !sentados.length) LUGAR[a.id].b.visible = a.estado !== "fora"; muralM.material.map.dispose(); muralM.material.map = muralT(); muralM.material.needsUpdate = true; pintarAte(idx); if (modo === "dia") barraDia(); else if (modo === "rede") conexoes(); if (aberto && LUGAR[aberto]) { const m = { ...meta }; abrir(aberto); Object.assign(meta, m); }
+};
+CT.foco = (nomes, um) => { const ids = nomes.map((n) => achar(n)?.id).filter((i) => LUGAR[i]); toca = false; vez++; limpar(); idx = PASSOS.length; pintarAte(idx); $("ficha").hidden = true; aberto = ""; arcos.clear(); if (modo === "dia") barraDia(); if (!ids.length) { destacar(null); return inteiro(); } destacar(ids); if (um) { const l = LUGAR[ids[0]], c = l.cabeca.clone(); c.y -= 1; mirar(c, perto() + 3); onda(l.frente); } else inteiro(); };
+CT.abre = (nome) => { const a = achar(nome); if (a) abrir(a.id); };
+CT.abriu = (sim) => { if (!sim) { destacar(null); limpar(); inteiro(); } else if (!ctSo && !aberto && !sentados.length) inteiro(); };
+CT.leva = async (p) => {
+  const a = achar(p.agente), para = p.para === "*dono" ? "dono" : p.para === "*memoria" ? "memoria" : achar(p.para)?.id, l = a && LUGAR[a.id], q = LUGAR[para]; if (!l || !q || sentados.length) return; toca = false; const eu = ++vez; limpar(); $("ficha").hidden = true; aberto = ""; arcos.clear(); if (modo === "dia") barraDia(); destacar([a.id, para]); if (segue) { const v = Math.max(Math.abs(l.x - q.x) / Math.max(0.5, cam.aspect) * 1.9, Math.abs(l.z - q.z) * 1.1), meio = l.cabeca.clone().lerp(q.cabeca, 0.4); mirar(meio.setY(meio.y - 1), Math.max(perto() + 3, Math.min(estreito() ? 34 : 27, v + 14))); }
+  dizer(l.cabeca, `${a.nome} para ${nomeDe(para)}`, p.quando ? hora(p.quando) : "", p.texto); await espera(850); if (eu !== vez) return; if (a.id !== para) await viajar(a.id, q.frente, { doc: true, ms: 1900 }); if (eu !== vez) return; onda(q.frente); await espera(1400); if (eu !== vez) return; limpar(); destacar(null); inteiro();
+};
+for (const id in etiquetas) etiquetas[id].dataset.posto = id;
+const ligarCentral = () => ctLigar({ claro: tema !== "escuro", refaz: () => {}, postos: AG.map((a) => ({ id: a.id, nome: a.nome })) });
+if (window.claude?.use) window.claude.use("db").then(ctNuvem).catch(() => {});
+let recuo = 0, sobe = 0;
 
 /* ---------- Laço ---------- */
 function medir() { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(L, A, false); cam.aspect = L / A; cam.updateProjectionMatrix(); }
@@ -5343,7 +6219,7 @@ function quadro(agora) {
   for (const c in olho) olho[c] += (meta[c] - olho[c]) * k;
   cam.position.set(olho.x + Math.sin(olho.a) * Math.cos(olho.p) * olho.d, olho.y + Math.sin(olho.p) * olho.d, olho.z + Math.cos(olho.a) * Math.cos(olho.p) * olho.d); cam.lookAt(olho.x, olho.y, olho.z); cam.updateMatrixWorld();
   // Barras cobrem o rodapé: sobe um pouco a cena para o meio ficar livre.
-  cam.setViewOffset(L, A, 0, estreito() ? 0 : A * 0.035, L, A);
+  recuo += ((ctCaixa && L >= 760 ? -194 : 0) - recuo) * k; cam.setViewOffset(L, A, recuo, (sobe += ((estreito() ? (ctCaixa && L < 760 ? ctCaixa.offsetHeight / 2 - 50 : 0) : A * 0.035) - sobe) * k), L, A);
   const giro = olho.a; for (const o of viradas) o.rotation.y = giro;
   for (const id in LUGAR) { const l = LUGAR[id]; if (!l.b) continue; const on = !foco || foco.has(id), alvoC = on ? (tema === "escuro" && !l.vivo && !(foco && foco.has(id)) && id !== "dono" ? 0.72 : 1) : 0.42; corA.setScalar(alvoC); l.b.material.color.lerp(corA, k); l.brilho = Math.max(0, l.brilho - dt * 0.7); }
   sentados.forEach((s) => { const e = s.fala ? 1.08 : 1; s.o.scale.setScalar(s.o.scale.x + (e - s.o.scale.x) * k); });

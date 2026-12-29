@@ -683,5 +683,10 @@
    "papel": "Resumo da semana",
    "logo": "boletim"
   }
- ]
+ ],
+ "exemplo": true,
+ "limites": {
+  "ciclo": 100,
+  "agente": 12
+ }
 }

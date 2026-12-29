@@ -2,23 +2,24 @@
 /* ESCRITÓRIO ON-LINE. Tudo nasce do bloco "dados", o mesmo do modelo. */
 /* ================================================================== */
 {
-const T = THREE, $ = (id) => document.getElementById(id), E = ler(DADOS), AG = E.agentes, BASE = E.atualizado ?? Date.now(), ZERO = inicioDoDia(BASE);
+const T = THREE, $ = (id) => document.getElementById(id), D0 = ctDados(DADOS), E = ler(D0), AG = E.agentes; let BASE = E.atualizado ?? Date.now(), ZERO = inicioDoDia(BASE);
 const calmo = matchMedia("(prefers-reduced-motion:reduce)").matches, igual = (a, b) => liso(a) === liso(b), achar = (n) => AG.find((a) => igual(a.nome, n));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), din = (n) => (E.moeda === "USD" ? "US$ " : "R$ ") + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const vezes = vezesDoDia(E, BASE).filter((v) => !achar(v.rotina.agente)?.apoio), PTS = pontos(E, vezes, BASE);
+const vezesDaBase = () => vezesDoDia(E, BASE).filter((v) => !achar(v.rotina.agente)?.apoio); let vezes = vezesDaBase(), PTS = pontos(E, vezes, BASE);
 const ehDono = (n) => /^(comando|voce|owner|user)$/.test(liso(n)) || igual(n, E.dono), destino = (n) => (ehDono(n) ? "dono" : achar(n) ? achar(n).id : "memoria"), nomeDe = (id) => (id === "dono" ? "você" : id === "memoria" ? "a Memória" : AG.find((a) => a.id === id).nome);
 const ICO = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = { toca: "M7 4l13 8-13 8z", pausa: "M8 5v14M16 5v14", ant: "M14 6l-6 6 6 6", prox: "M10 6l6 6-6 6", x: "M6 6l12 12M18 6L6 18", mais: "M12 5v14M5 12h14", menos: "M5 12h14", tudo: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", gente: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.500a3.500 3.500 0 010 6.300M18 14.500c2 .8 3.200 2.700 3.500 5.500", segue: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v4M12 18v4M2 12h4M18 12h4", sol: "M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2", lua: "M20 14A8 8 0 0110 4a8 8 0 1010 10z", dia: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.500 2", rede: "M6 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM18 10a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM9 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 6l7.300 1.200M16.500 9.500L10.500 16.500M6.500 8l2 8", mesa: "M3 12h18M5 12v7M19 12v7M8 8a2 2 0 100-4 2 2 0 000 4zM16 8a2 2 0 100-4 2 2 0 000 4z" };
 
 /** O dia em ordem, com o que foi registrado e o que faltou. */
-const PASSOS = (() => {
+const passosDoDia = () => {
   const r = E.eventos.filter((x) => x.quando !== null && x.quando >= ZERO && x.quando <= BASE).map((x) => ({ quando: x.quando, de: achar(x.agente)?.id, quem: x.agente, para: destino(x.para), texto: x.texto, viaja: true, falta: false }));
   for (const v of vezes) {
     if (v.estado === "feita" && !r.some((p) => igual(p.quem, v.rotina.agente) && Math.abs(p.quando - v.prova) < 6 * MIN)) r.push({ quando: v.prova, de: achar(v.rotina.agente)?.id, quem: v.rotina.agente, para: "", texto: v.rotina.nome, viaja: false, falta: false });
     if (v.estado === "sem registro") r.push({ quando: v.quando, de: achar(v.rotina.agente)?.id, quem: v.rotina.agente, para: "", texto: v.rotina.nome + " não deixou registro", viaja: false, falta: true });
   }
   return r.filter((p) => p.de).sort((a, b) => a.quando - b.quando);
-})();
+};
+let PASSOS = passosDoDia();
 /** O que cada um diria, só com o que está nos dados. */
 function fala(a) {
   const ev = E.eventos.find((x) => igual(x.agente, a.nome)), pt = PTS.find((p) => igual(p.agente, a.nome)), px = proximas(E, Date.now(), 7 * DIA).find((v) => igual(v.rotina.agente, a.nome)), f = [];
@@ -30,7 +31,7 @@ function fala(a) {
 }
 
 Object.assign(I, { gasto: "M4 20V10M10 20V4M16 20v-7M22 20H2", raio: "M13 2L4 14h7l-1 8 9-12h-7z", copia: "M9 9h11v11H9zM5 15H4V4h11v1", envia: "M4 12l16-8-6 16-3-7z", passeio: "M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 12.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z", olho: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z", baixo: "M6 9l6 6 6-6", chama: "M4 21c.5-4 3.500-6 8-6s7.500 2 8 6M12 11a4 4 0 100-8 4 4 0 000 8z", persona: "M10 11a4 4 0 100-8 4 4 0 000 8zM3 20c.500-4 3-6 7-6 1 0 1.900.100 2.700.400M15 17h6l-2-2M21 20h-6l2 2", tabela: "M4 5h16v14H4zM4 10h16M10 10v9" });
-const NOVOS = new Set((DADOS.agentes || []).filter((a) => a && a.semRegistro).map((a) => a.id)), CANAIS = (DADOS.canais || []).filter((c) => c && c.nome), LOGOS = JSON.parse($("logos").textContent), MOD = JSON.parse($("modulos").textContent), IMG = JSON.parse($("texturas").textContent);
+const NOVOS = new Set((D0.agentes || []).filter((a) => a && a.semRegistro).map((a) => a.id)), CANAIS = (D0.canais || []).filter((c) => c && c.nome), LOGOS = JSON.parse($("logos").textContent), MOD = JSON.parse($("modulos").textContent), IMG = JSON.parse($("texturas").textContent);
 AG.forEach((a) => { a.novo = NOVOS.has(a.id); a.extras = a.extras.filter((x) => !/^sem registro$/i.test(x[0])); });
 
 /* ---------- Personas: cada agente guarda o próprio nome e a função; a persona é o rosto que ele usa ---------- */
@@ -93,7 +94,7 @@ function busto(p, nome, tam) {
   const o = new T.Mesh(new T.PlaneGeometry(tam, tam), m); viradas.push(o); return o;
 }
 const TEM_CADEIRA = /^(?!u-|gerente|olivia|raul|yumi|iris|nora|celia|caio|lia|bento|clara|helena|dante|teo|vera|nina|lua|bia|estela|mel|malu)/, medG = new T.BoxGeometry(1, 0.05, 0.035); medG.translate(0.5, 0, 0); const colG = new T.CylinderGeometry(0.15, 0.15, 1, 20, 1, true); colG.translate(0, 0.5, 0); const colT = telinha(4, 128, (g) => { const d = g.createLinearGradient(0, 0, 0, 128); d.addColorStop(0, "#fff"); d.addColorStop(0.06, "#ffd27d"); d.addColorStop(1, "rgba(201,130,60,.28)"); g.fillStyle = d; g.fillRect(0, 0, 4, 128); });
-const maior = Math.max(0.01, ...AG.map((a) => a.custo));
+let maior = Math.max(0.01, ...AG.map((a) => a.custo));
 function posto(id, nome, persona, x, t, grande, fora, custo = 0) {
   const y = yDo(t), z0 = zDo(t), z = z0 + curva(x), g = new T.Group(), l = grande ? 4.3 : 2.1, tam = grande ? 2.95 : 2.1, corpo = 0.97; g.position.set(x, y, z); g.rotation.y = vira(x); g.userData.id = id;
   g.add(parte(grande ? "sombrona" : "sombra", 0, 0.012, 0), parte(grande ? "mesona" : "mesa")); if (!persona || TEM_CADEIRA.test(persona)) g.add(parte("cadeira", -0.04));
@@ -110,8 +111,8 @@ const LEDS = [], mem = new T.Group(); mem.userData.id = "memoria";
 for (let k = 0; k < 3; k++) for (let j = 0; j < 8; j++) { const m = new T.MeshBasicMaterial({ color: "#16313d" }); mem.add(malha(new T.PlaneGeometry(0.86, 0.045), m, (k - 1) * 1.24, 0.4 + (7 - j) * 0.32, -2.69)); LEDS[j * 3 + k] = m; }
 mem.add(malha(new T.PlaneGeometry(3.7, 2.7), new T.MeshBasicMaterial({ transparent: true, opacity: 0 }), 0, 1.5, -2.6));
 /* Mural de medições */
-const feitas = vezes.filter((v) => v.estado === "feita").length, devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length, mural = new T.Group(); mural.userData.id = "mural";
-mural.add(malha(new T.PlaneGeometry(3.36, 1.96), new T.MeshBasicMaterial({ map: telinha(1008, 588, (g, l, a) => { const f = g.createLinearGradient(0, 0, l, a); f.addColorStop(0, "#071A2B"); f.addColorStop(1, "#0C3E4C"); g.fillStyle = f; g.fillRect(0, 0, l, a); [[din(E.consumo.total), "consumo do ciclo"], [feitas + " de " + devidas, "rotinas com registro"], [String(PTS.length), PTS.length === 1 ? "ponto para conferir" : "pontos para conferir"]].forEach(([n, t], i) => { g.fillStyle = "#FFD27D"; g.font = "700 84px Manrope,Texto,sans-serif"; g.fillText(n, 48, 112 + i * 178); g.fillStyle = "#DCE8EC"; g.font = "500 38px Texto,sans-serif"; g.fillText(t, 48, 164 + i * 178); }); const o = [...AG].sort((x, y) => y.custo - x.custo).slice(0, 9); o.forEach((x, i) => { const h = Math.max(6, (x.custo / maior) * 430); g.fillStyle = i ? "#2E93A6" : "#FFD27D"; g.fillRect(610 + i * 40, 530 - h, 24, h); }); }) }), 0, 2.1, -3.685));
+let feitas = vezes.filter((v) => v.estado === "feita").length, devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length; const mural = new T.Group(); mural.userData.id = "mural";
+const muralT = () => telinha(1008, 588, (g, l, a) => { const f = g.createLinearGradient(0, 0, l, a); f.addColorStop(0, "#071A2B"); f.addColorStop(1, "#0C3E4C"); g.fillStyle = f; g.fillRect(0, 0, l, a); [[din(E.consumo.total), "consumo do ciclo"], [feitas + " de " + devidas, "rotinas com registro"], [String(PTS.length), PTS.length === 1 ? "ponto para conferir" : "pontos para conferir"]].forEach(([n, t], i) => { g.fillStyle = "#FFD27D"; g.font = "700 84px Manrope,Texto,sans-serif"; g.fillText(n, 48, 112 + i * 178); g.fillStyle = "#DCE8EC"; g.font = "500 38px Texto,sans-serif"; g.fillText(t, 48, 164 + i * 178); }); const o = [...AG].sort((x, y) => y.custo - x.custo).slice(0, 9); o.forEach((x, i) => { const h = Math.max(6, (x.custo / maior) * 430); g.fillStyle = i ? "#2E93A6" : "#FFD27D"; g.fillRect(610 + i * 40, 530 - h, 24, h); }); }), muralM = malha(new T.PlaneGeometry(3.36, 1.96), new T.MeshBasicMaterial({ map: muralT() }), 0, 2.1, -3.685); mural.add(muralM);
 /* Canais: painéis na entrada */
 const PAINEIS = CANAIS.slice(0, 4).map((c, i) => { const x = [-6.3, -4.6, 4.6, 6.3][i], z = 5.2 - 0.67 + curva(x) * 0.6, g = new T.Group(), id = "canal:" + i; g.userData.id = id; g.position.set(x, 0, z); g.add(malha(new T.PlaneGeometry(1.2, 1.2), new T.MeshBasicMaterial({ map: LOGOS[c.logo] ? abre(LOGOS[c.logo]) : telinha(256, 256, (k) => { k.fillStyle = "#0E6A7E"; k.fillRect(0, 0, 256, 256); k.fillStyle = "#fff"; k.font = "700 90px Manrope"; k.textAlign = "center"; k.fillText(iniciais(c.nome), 128, 160); }) }), 0, 1.72, 0.01), malha(new T.PlaneGeometry(1.2, 0.72), new T.MeshBasicMaterial({ map: telinha(480, 288, (k) => { k.fillStyle = "#0A1C2C"; k.fillRect(0, 0, 480, 288); k.fillStyle = "#fff"; k.font = "700 46px Manrope,Texto,sans-serif"; const p = c.nome.split(" "), l = [""]; p.forEach((w) => { if (k.measureText(l[l.length - 1] + " " + w).width > 430) l.push(w); else l[l.length - 1] = (l[l.length - 1] + " " + w).trim(); }); l.slice(0, 2).forEach((t, j) => k.fillText(t, 26, 66 + j * 54)); k.fillStyle = "#9CC9D3"; k.font = "500 32px Texto,sans-serif"; k.fillText(c.papel || "", 26, 82 + Math.min(2, l.length) * 54, 430); }) }), 0, 0.72, 0.01)); return { id, nome: c.nome, x, y: 0, z, g, canal: c, cabeca: new T.Vector3(x, 2.6, z) }; });
 /* Holograma sobre a mesa: o consumo do ciclo */
@@ -138,13 +139,13 @@ function montar() {
   solos.forEach((q, i) => { const a = q.time[0]; posto(a.id, a.nome, E.rostos[a.id], i ? 3.85 : -3.85, TOPO, false, a.estado === "fora", a.custo); });
   LUGAR.memoria = { id: "memoria", nome: "Memória", x: 6.9, y, z, t: TOPO, g: mem, cabeca: new T.Vector3(6.9, y + 3, z - 2.6), frente: new T.Vector3(6.9, y, z + 0.2), placa: new T.Vector3(6.9, y + 3.2, z - 2.7) };
   LUGAR.mural = { x: -7, y, z, g: mural, cabeca: new T.Vector3(-7, y + 3.2, z - 3) }; PAINEIS.forEach((p) => (LUGAR[p.id] = p));
-  for (const id in LUGAR) { if (id === "mural" || LUGAR[id].canal) continue; const b = document.createElement("button"); b.className = id === "dono" ? "chefe" : ""; b.onclick = () => abrir(id); $("nomes").append(b); etiquetas[id] = b; }
+  for (const id in LUGAR) { if (id === "mural" || LUGAR[id].canal) continue; const b = document.createElement("button"); b.className = id === "dono" ? "chefe" : ""; b.onclick = () => abrir(id); b.dataset.posto = id; $("nomes").append(b); etiquetas[id] = b; }
 }
 montar();
 
 /* ---------- Tema ---------- */
 let tema = "claro";
-function vestir(t, guarda) {
+function vestir(t, guarda) { setTimeout(ligarCentral, 0);
   tema = t; const n = t === "escuro"; document.documentElement.classList.toggle("noite", n); feito.forEach((f) => f(t)); janela.material.map = vista[t]; janela.material.needsUpdate = true; haloM.opacity = n ? 0.85 : 0.35; globo.material.color.set(n ? "#58D6E8" : "#0E7F95"); globo.material.opacity = n ? 0.13 : 0.2; mexe();
   document.querySelectorAll("#temas button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === t)); if (guarda) try { localStorage.setItem("escritorio-tema", t); } catch {}
 }
@@ -154,8 +155,10 @@ $("temas").innerHTML = [["claro", "Dia", I.sol], ["escuro", "Noite", I.lua]].map
 const olho = { x: 0, y: 4, z: 0, d: 40, a: 0, p: 0.36 }, meta = { ...olho }; let L = 1, A = 1, segue = !calmo, dockH = 200;
 const estreito = () => L < 820, cimaH = () => (estreito() ? 62 : 72);
 /** Põe a câmera para que todos os pontos caibam na parte livre da tela. */
+/** Altura coberta embaixo: o painel da página ou, no celular, a central aberta. */
+const piso = () => (ctCaixa && L < 760 ? ctCaixa.offsetHeight : Math.min(dockH, A * 0.55));
 function enquadrar(pts, { p = 0.36, a = 0, folga = 1, min = 9, max = 90 } = {}) {
-  const f = Math.tan((cam.fov * Math.PI) / 360), livre = Math.max(0.35, (A - Math.min(dockH, A * 0.55) - cimaH()) / A), fy = f * livre * folga, fx = f * cam.aspect * folga, dir = new T.Vector3(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p)), rx = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), ry = new T.Vector3().crossVectors(dir, rx), c = new T.Vector3(); pts.forEach((q) => c.addScaledVector(q, 1 / pts.length)); let d = 20;
+  const f = Math.tan((cam.fov * Math.PI) / 360), livre = Math.max(0.35, (A - piso() - cimaH()) / A), fy = f * livre * folga, fx = f * cam.aspect * folga * (ctCaixa && L >= 760 ? (L - 388) / L : 1), dir = new T.Vector3(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p)), rx = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), ry = new T.Vector3().crossVectors(dir, rx), c = new T.Vector3(); pts.forEach((q) => c.addScaledVector(q, 1 / pts.length)); let d = 20;
   for (let k = 0; k < 24; k++) { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const w = new T.Vector3(); pts.forEach((q) => { w.copy(q).sub(c); const pr = Math.max(1, d - w.dot(dir)), x = w.dot(rx) / pr / fx, y = w.dot(ry) / pr / fy; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); c.addScaledVector(rx, ((x0 + x1) / 2) * d * fx * 0.8).addScaledVector(ry, ((y0 + y1) / 2) * d * fy * 0.8); d = T.MathUtils.clamp(d * (0.4 + 0.6 * Math.max((x1 - x0) / 2, (y1 - y0) / 2)), min, max); }
   Object.assign(meta, { x: c.x, y: c.y, z: c.z, d, a, p }); mexe();
 }
@@ -226,6 +229,7 @@ function pintarAte(i, vez) {
     }
     b.innerHTML = `<em>${esc(l.nome)}</em>` + (nota ? `<small>${esc(nota)}</small>` : ""); b.className = (id === "dono" ? "chefe " : "") + (falta && modo !== "consumo" ? "falta " : "") + (id === vez ? "vez" : "");
   }
+  setTimeout(ctCena, 0);
 }
 const folhaG = new T.BoxGeometry(0.42, 0.03, 0.3), folhaM = [new T.MeshBasicMaterial({ color: "#F4F1EA" }), new T.MeshBasicMaterial({ color: "#CFC9BD" })];
 function empilha(l, n) { while (l.papeis.children.length > Math.min(8, n)) l.papeis.remove(l.papeis.children[0]); while (l.papeis.children.length < Math.min(8, n)) { const k = l.papeis.children.length, f = malha(folhaG, folhaM[k % 2], 0, 0.02 + k * 0.035, 0); f.rotation.y = ((k * 7) % 5) * 0.09 - 0.18; l.papeis.add(f); } }
@@ -244,7 +248,7 @@ async function mostrar(i) {
 
 /* ---------- Conexões ---------- */
 const arcos = new T.Group(); cena.add(arcos); let filtro = "tudo";
-const LIGA = (() => { const m = {}; E.eventos.forEach((x) => { const a = achar(x.agente); if (!a) return; const p = destino(x.para), k = a.id + ">" + p; if (a.id !== p) (m[k] ||= { de: a.id, para: p, n: 0, tipo: "troca", foco: "" }).n++; }); E.revisoes.forEach((r) => { const a = achar(r.revisor); if (a) r.revisa.forEach((n) => { const b = achar(n); if (b) m[a.id + "r" + b.id] = { de: a.id, para: b.id, n: 1, tipo: "revisao", foco: r.foco }; }); }); return Object.values(m); })();
+const ligacoes = () => { const m = {}; E.eventos.forEach((x) => { const a = achar(x.agente); if (!a) return; const p = destino(x.para), k = a.id + ">" + p; if (a.id !== p) (m[k] ||= { de: a.id, para: p, n: 0, tipo: "troca", foco: "" }).n++; }); E.revisoes.forEach((r) => { const a = achar(r.revisor); if (a) r.revisa.forEach((n) => { const b = achar(n); if (b) m[a.id + "r" + b.id] = { de: a.id, para: b.id, n: 1, tipo: "revisao", foco: r.foco }; }); }); return Object.values(m); }; let LIGA = ligacoes();
 const corLiga = () => ({ troca: tema === "claro" ? "#0A6C82" : "#5BE3F2", revisao: tema === "claro" ? "#C25A47" : "#FFD27D" });
 function conexoes(so) {
   arcos.clear(); const ver = LIGA.filter((l) => LUGAR[l.de] && LUGAR[l.para] && (so ? l.de === so || l.para === so : filtro === "tudo" || l.tipo === filtro)), cor = corLiga(); mexe();
@@ -272,8 +276,8 @@ const ata = () => `Reunião: ${pauta.nome}\nRegistros de ${dia(BASE)}, ${hora(BA
 const pontosDe = (t) => PTS.filter((p) => t.some((a) => igual(a.nome, p.agente)));
 
 /* ---------- Consumo ---------- */
-let periodo = "ciclo", pausa = new Set(), eqConsumo = ""; const C = E.consumo, SOMA = AG.reduce((s, a) => s + a.custo, 0) || 1, ORD = AG.filter((a) => a.temCusto).sort((a, b) => b.custo - a.custo), pct = (n) => (n > 0 && n < 0.01 ? "menos de 1%" : Math.round(n * 100) + "%");
-const diasAte = C.inicio ? (BASE - C.inicio) / DIA : null, resta = C.fim ? Math.max(0, (C.fim - BASE) / DIA) : null, ritmo7 = C.sete ? C.sete / 7 : null, ritmoAntes = C.sete && diasAte > 7.5 ? (C.total - C.sete) / (diasAte - 7) : null, PROJ = projecao(E, BASE);
+let periodo = "ciclo", pausa = new Set(), eqConsumo = "", C = E.consumo, SOMA = AG.reduce((s, a) => s + a.custo, 0) || 1, ORD = AG.filter((a) => a.temCusto).sort((a, b) => b.custo - a.custo); const pct = (n) => (n > 0 && n < 0.01 ? "menos de 1%" : Math.round(n * 100) + "%");
+let diasAte = C.inicio ? (BASE - C.inicio) / DIA : null, resta = C.fim ? Math.max(0, (C.fim - BASE) / DIA) : null, ritmo7 = C.sete ? C.sete / 7 : null, ritmoAntes = C.sete && diasAte > 7.5 ? (C.total - C.sete) / (diasAte - 7) : null, PROJ = projecao(E, BASE);
 function colunas(on) { for (const a of AG) { const l = LUGAR[a.id]; l.alvoCol = on && a.custo > 0 ? 0.12 + (a.custo / maior) * 3.6 : 0; } mexe(); }
 const barraAg = (a, v, tot, acao) => `<button class="gasto" ${acao}><span class="n">${esc(a.nome)}</span><b>${din(v)}</b><span class="nivel"><i style="width:${Math.max(0.6, (v / maior) * 100)}%"></i></span><small>${esc(equipeDe(a))}, ${pct(v / tot)}</small></button>`;
 function painelConsumo() {
@@ -510,7 +514,25 @@ ligar(); if (PRECISA.length) chegou.then(() => espera(1500)).then(recortarNovas)
 $("mais").innerHTML = ICO(I.mais); $("menos").innerHTML = ICO(I.menos); $("tudo").innerHTML = ICO(I.tudo); $("lista").innerHTML = ICO(I.gente); $("fecha").innerHTML = ICO(I.x);
 $("mais").onclick = () => { soltar(); meta.d *= 0.78; limites(); }; $("menos").onclick = () => { soltar(); meta.d *= 1.28; limites(); }; $("tudo").onclick = () => { fechar(); inteiro(); }; $("lista").onclick = lista; $("fecha").onclick = () => { fechar(); inteiro(); };
 addEventListener("keydown", (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = { ArrowLeft: [-1.2, 0], ArrowRight: [1.2, 0], ArrowUp: [0, -1.2], ArrowDown: [0, 1.2] }[e.key]; if (k) { soltar(); meta.x += k[0]; meta.z += k[1]; meta.y -= k[1] * (ALT / PASSO_Z); limites(); } else if (e.key === "Escape") { fechar(); inteiro(); } });
-$("nome").textContent = E.nome; $("idade").textContent = "Retrato de " + dia(BASE) + ", " + hora(BASE) + (Date.now() - BASE > 12 * 36e5 ? ". Falta atualizar" : "");
+$("nome").textContent = E.nome; 
+
+/* ---------- Central: busca, ao vivo, alertas e passagens. O painel fica em central.ts; aqui está o que ele faz na cena ---------- */
+/** Troca os dados com a cena aberta. Quem entrou no time agora ganha mesa na próxima abertura. */
+CT.dados = (d) => {
+  const n = ler(d); n.agentes.forEach((a) => { const o = AG.find((x) => igual(x.nome, a.nome)); if (o) Object.assign(o, a, { id: o.id, persona: o.persona, extras: a.extras.filter((x) => !/^sem registro$/i.test(x[0])) }); }); const { agentes, rostos, personaDono, ...resto } = n; Object.assign(E, resto);
+  BASE = E.atualizado ?? Date.now(); ZERO = inicioDoDia(BASE); vezes = vezesDaBase(); PTS = pontos(E, vezes, BASE); PASSOS = passosDoDia(); LIGA = ligacoes(); feitas = vezes.filter((v) => v.estado === "feita").length; devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length; C = E.consumo; maior = Math.max(0.01, ...AG.map((a) => a.custo)); SOMA = AG.reduce((s, a) => s + a.custo, 0) || 1; ORD = AG.filter((a) => a.temCusto).sort((a, b) => b.custo - a.custo); diasAte = C.inicio ? (BASE - C.inicio) / DIA : null; resta = C.fim ? Math.max(0, (C.fim - BASE) / DIA) : null; ritmo7 = C.sete ? C.sete / 7 : null; ritmoAntes = C.sete && diasAte > 7.5 ? (C.total - C.sete) / (diasAte - 7) : null; PROJ = projecao(E, BASE); for (const a of AG) { const l = LUGAR[a.id]; if (l?.med) { l.custo = a.custo; l.med.visible = a.custo > 0; l.med.scale.x = Math.max(0.001, 1.9 * (a.custo / maior)); } }
+  toca = false; vez++; limpar(); idx = PASSOS.length; for (const a of AG) if (LUGAR[a.id] && !sentados.length) LUGAR[a.id].b.visible = a.estado !== "fora"; muralM.material.map.dispose(); muralM.material.map = muralT(); muralM.material.needsUpdate = true; pintarAte(idx); if (modo === "consumo") colunas(true); if (modo === "rede" && !aberto) conexoes(); painel(); if (aberto && LUGAR[aberto] && !LUGAR[aberto].canal) { const m = { ...meta }; abrir(aberto); Object.assign(meta, m); }
+};
+CT.foco = (nomes, um) => { const ids = nomes.map((n) => achar(n)?.id).filter((i) => LUGAR[i]); toca = false; vez++; limpar(); idx = PASSOS.length; pintarAte(idx); if (aberto) fecharFicha(); arcos.clear(); painel(); if (!ids.length) { destacar(null); return inteiro(); } destacar(ids); verPostos(ids, um ? { alto: 1.9, min: 17 } : { alto: 1.6 }); if (um) onda(LUGAR[ids[0]].frente); };
+CT.abre = (nome) => { const a = achar(nome); if (a) abrir(a.id); };
+CT.abriu = (sim) => { if (!sim) { destacar(null); limpar(); inteiro(); } else if (!ctSo && !aberto && !sentados.length) inteiro(); };
+CT.leva = async (p) => {
+  const a = achar(p.agente), para = p.para === "*dono" ? "dono" : p.para === "*memoria" ? "memoria" : achar(p.para)?.id, l = a && LUGAR[a.id], q = LUGAR[para]; if (!l || !q || sentados.length) return; toca = false; const eu = ++vez; limpar(); if (aberto) fecharFicha(); arcos.clear(); painel(); destacar([a.id, para]); if (segue) verPostos([a.id, para], { alto: 2.2 });
+  dizer(l.cabeca, `${a.nome} para ${nomeDe(para)}`, p.quando ? hora(p.quando) : "", p.texto); await espera(850); if (eu !== vez) return; if (a.id !== para) await viajar(a.id, q.frente, { doc: true, ms: 1900 }); if (eu !== vez) return; onda(q.frente); await espera(1400); if (eu !== vez) return; limpar(); destacar(null); inteiro();
+};
+const ligarCentral = () => { avGente = [{ nome: E.dono, sub: E.papel, rosto: E.personaDono }, ...AG.map((a) => ({ nome: a.nome, sub: a.cargo, rosto: E.rostos[a.id] || "" }))]; ctLigar({ claro: tema !== "escuro", refaz: () => {}, postos: AG.map((a) => ({ id: a.id, nome: a.nome })) }); };
+if (window.claude?.use) window.claude.use("db").then(ctNuvem).catch(() => {});
+let recuo = 0;
 
 /* ---------- Laço ---------- */
 function medir() { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(L, A, false); cam.fov = L < 600 ? 34 : 30; cam.aspect = L / A; cam.updateProjectionMatrix(); }
@@ -524,7 +546,7 @@ function quadro(agora) {
   for (const c in olho) olho[c] += (meta[c] - olho[c]) * k;
   cam.position.set(olho.x + Math.sin(olho.a) * Math.cos(olho.p) * olho.d, olho.y + Math.sin(olho.p) * olho.d, olho.z + Math.cos(olho.a) * Math.cos(olho.p) * olho.d); cam.lookAt(olho.x, olho.y, olho.z); cam.updateMatrixWorld();
   // Barras cobrem o rodapé: sobe um pouco a cena para o meio ficar livre.
-  desvio += ((Math.min(dockH, A * 0.55) - cimaH()) / 2 - desvio) * k; cam.setViewOffset(L, A, 0, desvio, L, A);
+  desvio += ((piso() - cimaH()) / 2 - desvio) * k; recuo += ((ctCaixa && L >= 760 ? -194 : 0) - recuo) * k; cam.setViewOffset(L, A, recuo, desvio, L, A);
   const giro = olho.a; for (const o of viradas) o.rotation.y = giro - (o.parent?.rotation.y || 0);
   for (const id in LUGAR) { const l = LUGAR[id]; if (!l.b || !l.med) continue; const on = !foco || foco.has(id), n = tema === "escuro", v = on ? (n ? 0.86 : 0.97) : 0.3; corA.setRGB(v, v * (n ? 0.98 : 1), v * (n ? 1.03 : 1)); if (Math.abs(l.b.material.color.r - corA.r) > 0.004) mexe(); l.b.material.color.lerp(corA, k); l.med.material.color.set(on ? "#FFC868" : "#5c4a2c"); l.col.material.opacity = on ? 0.95 : 0.2; }
   sentados.forEach((s) => { const e = s.fala ? 1.08 : 1; s.o.scale.setScalar(s.o.scale.x + (e - s.o.scale.x) * k); });

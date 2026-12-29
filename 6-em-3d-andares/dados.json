@@ -481,5 +481,10 @@
    "tipo": "Registro",
    "texto": "Teste do agente novo concluído"
   }
- ]
+ ],
+ "exemplo": true,
+ "limites": {
+  "ciclo": 100,
+  "agente": 12
+ }
 }

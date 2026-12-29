@@ -2,23 +2,24 @@
 /* ESCRITÓRIO ON-LINE. Tudo nasce do bloco "dados", o mesmo do modelo. */
 /* ================================================================== */
 {
-const T = THREE, $ = (id) => document.getElementById(id), E = ler(avVeste(DADOS)), AG = E.agentes, BASE = E.atualizado ?? Date.now(), ZERO = inicioDoDia(BASE);
+const T = THREE, $ = (id) => document.getElementById(id), D0 = ctDados(DADOS), E = ler(avVeste(D0)), AG = E.agentes; let BASE = E.atualizado ?? Date.now(), ZERO = inicioDoDia(BASE);
 const calmo = matchMedia("(prefers-reduced-motion:reduce)").matches, igual = (a, b) => liso(a) === liso(b), achar = (n) => AG.find((a) => igual(a.nome, n));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), din = (n) => (E.moeda === "USD" ? "US$ " : "R$ ") + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const vezes = vezesDoDia(E, BASE).filter((v) => !achar(v.rotina.agente)?.apoio), PTS = pontos(E, vezes, BASE);
+const vezesDaBase = () => vezesDoDia(E, BASE).filter((v) => !achar(v.rotina.agente)?.apoio); let vezes = vezesDaBase(), PTS = pontos(E, vezes, BASE);
 const ehDono = (n) => /^(comando|voce|owner|user)$/.test(liso(n)) || igual(n, E.dono), destino = (n) => (ehDono(n) ? "dono" : achar(n) ? achar(n).id : "memoria"), nomeDe = (id) => (id === "dono" ? "você" : id === "memoria" ? "a Memória" : AG.find((a) => a.id === id).nome);
 const ICO = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = { toca: "M7 4l13 8-13 8z", pausa: "M8 5v14M16 5v14", ant: "M14 6l-6 6 6 6", prox: "M10 6l6 6-6 6", x: "M6 6l12 12M18 6L6 18", mais: "M12 5v14M5 12h14", menos: "M5 12h14", tudo: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", gente: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.500a3.500 3.500 0 010 6.300M18 14.500c2 .8 3.200 2.700 3.500 5.500", segue: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v4M12 18v4M2 12h4M18 12h4", sol: "M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2", lua: "M20 14A8 8 0 0110 4a8 8 0 1010 10z", dia: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.500 2", rede: "M6 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM18 10a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM9 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 6l7.300 1.200M16.500 9.500L10.500 16.500M6.500 8l2 8", mesa: "M3 12h18M5 12v7M19 12v7M8 8a2 2 0 100-4 2 2 0 000 4zM16 8a2 2 0 100-4 2 2 0 000 4z" };
 
 /** O dia em ordem, com o que foi registrado e o que faltou. */
-const PASSOS = (() => {
+const passosDoDia = () => {
   const r = E.eventos.filter((x) => x.quando !== null && x.quando >= ZERO && x.quando <= BASE).map((x) => ({ quando: x.quando, de: achar(x.agente)?.id, quem: x.agente, para: destino(x.para), texto: x.texto, viaja: true, falta: false }));
   for (const v of vezes) {
     if (v.estado === "feita" && !r.some((p) => igual(p.quem, v.rotina.agente) && Math.abs(p.quando - v.prova) < 6 * MIN)) r.push({ quando: v.prova, de: achar(v.rotina.agente)?.id, quem: v.rotina.agente, para: "", texto: v.rotina.nome, viaja: false, falta: false });
     if (v.estado === "sem registro") r.push({ quando: v.quando, de: achar(v.rotina.agente)?.id, quem: v.rotina.agente, para: "", texto: v.rotina.nome + " não deixou registro", viaja: false, falta: true });
   }
   return r.filter((p) => p.de).sort((a, b) => a.quando - b.quando);
-})();
+};
+let PASSOS = passosDoDia();
 /** O que cada um diria, só com o que está nos dados. */
 function fala(a) {
   const ev = E.eventos.find((x) => igual(x.agente, a.nome)), pt = PTS.find((p) => igual(p.agente, a.nome)), px = proximas(E, Date.now(), 7 * DIA).find((v) => igual(v.rotina.agente, a.nome)), f = [];
@@ -120,10 +121,10 @@ const LEDS = [], mem = new T.Group(), mx = 6.4; mem.userData.id = "memoria"; mem
 for (let k = 0; k < 3; k++) { mem.add(caixa(1.12, 2.7, 0.9, MAT.rack, (k - 1) * 1.2, 1.35, 0, 0.06)); for (let j = 0; j < 7; j++) { const m = new T.MeshStandardMaterial({ color: "#2c4a63", emissive: "#8fe0ea", emissiveIntensity: 0 }); mem.add(malha(new T.BoxGeometry(0.88, 0.2, 0.03), m, (k - 1) * 1.2, 2.4 - j * 0.33, 0.46, false)); LEDS[j * 3 + k] = m; } }
 mundo.add(mem); clicaveis.push(mem); LUGAR.memoria = { id: "memoria", nome: "Memória", x: mx, y: yDo(TOPO), z: zDo(TOPO), t: TOPO, g: mem, cabeca: new T.Vector3(mx, yDo(TOPO) + 2.7, zDo(TOPO)), frente: new T.Vector3(mx, yDo(TOPO), zDo(TOPO) + 1.45), placa: new T.Vector3(mx, yDo(TOPO) + 3.1, zDo(TOPO) - 0.6), brilho: 0 };
 /* Mural de medições, ao lado do gerente */
-const feitas = vezes.filter((v) => v.estado === "feita").length, devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length;
+let feitas = vezes.filter((v) => v.estado === "feita").length, devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length;
 const mural = new T.Group(); mural.userData.id = "mural"; mural.position.set(solo ? -8.7 : -6.2, yDo(TOPO), zDo(TOPO) - 0.9);
 mural.add(caixa(3.1, 2.1, 0.12, MAT.couro, 0, 2, 0, 0.05), caixa(0.1, 1, 0.1, MAT.metal, -1, 0.5, 0, 0), caixa(0.1, 1, 0.1, MAT.metal, 1, 0.5, 0, 0));
-{ const p = new T.Mesh(new T.PlaneGeometry(2.92, 1.92), new T.MeshBasicMaterial({ map: telinha(876, 576, (g) => { g.fillStyle = "#0B1F3B"; g.fillRect(0, 0, 876, 576); [[String(PTS.length), PTS.length === 1 ? "ponto para conferir" : "pontos para conferir"], [feitas + " de " + devidas, "rotinas com registro"], [din(E.consumo.total), "gastos no ciclo"]].forEach(([n, t], i) => { g.fillStyle = "#E3C684"; g.font = "700 76px Manrope,Texto,sans-serif"; g.fillText(n, 44, 108 + i * 176); g.fillStyle = "#E8EDF1"; g.font = "500 40px Texto,sans-serif"; g.fillText(t, 44, 160 + i * 176); }); }) })); p.position.set(0, 2, 0.07); mural.add(p); }
+const muralT = () => telinha(876, 576, (g) => { g.fillStyle = "#0B1F3B"; g.fillRect(0, 0, 876, 576); [[String(PTS.length), PTS.length === 1 ? "ponto para conferir" : "pontos para conferir"], [feitas + " de " + devidas, "rotinas com registro"], [din(E.consumo.total), "gastos no ciclo"]].forEach(([n, t], i) => { g.fillStyle = "#E3C684"; g.font = "700 76px Manrope,Texto,sans-serif"; g.fillText(n, 44, 108 + i * 176); g.fillStyle = "#E8EDF1"; g.font = "500 40px Texto,sans-serif"; g.fillText(t, 44, 160 + i * 176); }); }), muralM = new T.Mesh(new T.PlaneGeometry(2.92, 1.92), new T.MeshBasicMaterial({ map: muralT() })); muralM.position.set(0, 2, 0.07); mural.add(muralM);
 mundo.add(mural); clicaveis.push(mural); LUGAR.mural = { x: mural.position.x, y: yDo(TOPO), z: zDo(TOPO), g: mural, cabeca: new T.Vector3(mural.position.x, yDo(TOPO) + 3, zDo(TOPO)) };
 
 /* Arena de reunião, na frente */
@@ -136,7 +137,7 @@ const quentes = []; [[-6, 0], [6, 0], [-6, 2], [6, 2], [0, TOPO]].forEach(([x, t
 
 /* ---------- Tema ---------- */
 let tema = "claro";
-function vestir(t, guarda) {
+function vestir(t, guarda) { setTimeout(ligarCentral, 0);
   tema = t; const n = t === "escuro"; document.documentElement.classList.toggle("noite", n);
   for (const k in CORES) { const [d, e, b] = CORES[k]; MAT[k].color.set(n ? e : d); if (b) { MAT[k].emissive.set(e); MAT[k].emissiveIntensity = n ? b : 0.12; } }
   ceu.color.set(n ? "#7fa6c8" : "#ffffff"); ceu.groundColor.set(n ? "#14202e" : "#d9d2c6"); ceu.intensity = n ? 1.15 : 2.1; sol.color.set(n ? "#9fc0e6" : "#fff8ea"); sol.intensity = n ? 0.75 : 2.1; quentes.forEach((l) => (l.intensity = n ? 20 : 0));
@@ -148,7 +149,7 @@ $("temas").innerHTML = [["claro", "Dia", I.sol], ["escuro", "Noite", I.lua]].map
 /* ---------- Câmera: arrastar passeia, pinça ou roda aproxima, botão direito gira ---------- */
 const olho = { x: 0, y: 2.6, z: -1, d: 34, a: 0, p: 0.42 }, meta = { ...olho }; let L = 1, A = 1, segue = !calmo;
 const estreito = () => L < 820;
-function inteiro() { const f = Math.tan((cam.fov * Math.PI) / 360), util = estreito() ? 0.94 : 1; Object.assign(meta, { x: 0, y: 1.1 + TOPO * 0.73, z: 1.6 - TOPO * PASSO_Z * 0.39, a: 0, p: 0.4, d: Math.max((META + 1.2) / (f * cam.aspect * util) + 5, 14 + TOPO * 7) }); if (L < 600) meta.d = Math.min(meta.d, 32 + TOPO * 5); }
+function inteiro() { const f = Math.tan((cam.fov * Math.PI) / 360), util = (estreito() ? 0.94 : 1) * (ctCaixa && L >= 760 ? (L - 388) / L : 1); Object.assign(meta, { x: 0, y: 1.1 + TOPO * 0.73, z: 1.6 - TOPO * PASSO_Z * 0.39, a: 0, p: 0.4, d: Math.max((META + 1.2) / (f * cam.aspect * util) + 5, 14 + TOPO * 7) }); if (L < 600) meta.d = Math.min(meta.d, 32 + TOPO * 5); }
 function mirar(v, d, dy = 0) { Object.assign(meta, { x: v.x, y: v.y + dy, z: v.z, d, a: T.MathUtils.clamp(v.x * -0.012, -0.16, 0.16), p: 0.3 }); }
 const perto = () => (estreito() ? 15 : 14);
 function limites() { meta.d = T.MathUtils.clamp(meta.d, 7, 60); meta.x = T.MathUtils.clamp(meta.x, -META, META); meta.z = T.MathUtils.clamp(meta.z, fundoZ, 11); meta.y = T.MathUtils.clamp(meta.y, 0.8, yDo(TOPO) + 3); meta.a = T.MathUtils.clamp(meta.a, -0.65, 0.65); meta.p = T.MathUtils.clamp(meta.p, 0.12, 1.1); }
@@ -209,6 +210,7 @@ function pintarAte(i, vez) {
     else { falta = !!u?.falta; nota = falta ? "Sem registro às " + hora(u.quando) : u ? "Registro às " + hora(u.quando) : fim ? (a.ultima ? (a.ultima >= ZERO ? "Ativo às " + hora(a.ultima) : "Ativo em " + dia(a.ultima)) : "Última: sem data") : ""; const vivo = meus.some((p) => !p.falta) || (fim && a.ultima >= ZERO && a.ultima !== null); l.luz.emissiveIntensity = vivo ? 1 : 0; l.vivo = vivo; empilha(l, meus.filter((p) => !p.falta).length); }
     b.innerHTML = `<em>${esc(l.nome)}</em>` + (nota ? `<small>${esc(nota)}</small>` : ""); b.className = (id === "dono" ? "chefe " : "") + (falta ? "falta " : "") + (id === vez ? "vez" : "");
   }
+  setTimeout(ctCena, 0);
 }
 const folhaG = new T.BoxGeometry(0.42, 0.035, 0.32);
 function empilha(l, n) { while (l.papeis.children.length > Math.min(8, n)) l.papeis.remove(l.papeis.children[0]); while (l.papeis.children.length < Math.min(8, n)) { const k = l.papeis.children.length, f = malha(folhaG, MAT.papel, 0, 0.02 + k * 0.04, 0, false); f.rotation.y = ((k * 7) % 5) * 0.09 - 0.18; l.papeis.add(f); } }
@@ -240,7 +242,7 @@ let foco = null; function destacar(ids) { foco = ids ? new Set(ids) : null; }
 
 /* ---------- Modo 2: conexões ---------- */
 const arcos = new T.Group(); cena.add(arcos); let filtro = "tudo";
-const LIGA = (() => { const m = {}; E.eventos.forEach((x) => { const a = achar(x.agente); if (!a) return; const p = destino(x.para), k = a.id + ">" + p; if (a.id !== p) (m[k] ||= { de: a.id, para: p, n: 0, tipo: "troca", foco: "" }).n++; }); E.revisoes.forEach((r) => { const a = achar(r.revisor); if (a) r.revisa.forEach((n) => { const b = achar(n); if (b) m[a.id + "r" + b.id] = { de: a.id, para: b.id, n: 1, tipo: "revisao", foco: r.foco }; }); }); return Object.values(m); })();
+const ligacoes = () => { const m = {}; E.eventos.forEach((x) => { const a = achar(x.agente); if (!a) return; const p = destino(x.para), k = a.id + ">" + p; if (a.id !== p) (m[k] ||= { de: a.id, para: p, n: 0, tipo: "troca", foco: "" }).n++; }); E.revisoes.forEach((r) => { const a = achar(r.revisor); if (a) r.revisa.forEach((n) => { const b = achar(n); if (b) m[a.id + "r" + b.id] = { de: a.id, para: b.id, n: 1, tipo: "revisao", foco: r.foco }; }); }); return Object.values(m); }; let LIGA = ligacoes();
 function conexoes(so) {
   arcos.clear(); const ver = LIGA.filter((l) => (so ? l.de === so || l.para === so : filtro === "tudo" || l.tipo === filtro)), cor = { troca: tema === "claro" ? "#0A4D5C" : "#6FD0DF", revisao: tema === "claro" ? "#B85C4E" : "#F0CD84" };
   ver.forEach((l, i) => { const a = LUGAR[l.de].cabeca, b = LUGAR[l.para].cabeca, m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + 0.9 + a.distanceTo(b) * 0.13; const c = new T.QuadraticBezierCurve3(a, m, b), o = new T.Mesh(new T.TubeGeometry(c, 48, 0.03 + Math.min(6, l.n) * 0.014, 8), new T.MeshBasicMaterial({ color: cor[l.tipo], transparent: true, opacity: 0.85, depthTest: false })); o.renderOrder = 8; const s = new T.Mesh(new T.SphereGeometry(0.15, 14, 14), new T.MeshBasicMaterial({ color: tema === "claro" ? "#0B1F3B" : "#fff", depthTest: false })); s.renderOrder = 9; s.userData = { c, f: (i * 0.37) % 1 }; arcos.add(o, s); });
@@ -298,7 +300,7 @@ function trocar(m) {
 $("modos").innerHTML = [["dia", "O dia", I.dia], ["rede", "Conexões", I.rede], ["reuniao", "Reunião", I.mesa]].map(([k, n, d]) => `<button data-m="${k}">${ICO(d)}${n}</button>`).join(""); $("modos").onclick = (e) => { const b = e.target.closest("button"); if (b) trocar(b.dataset.m); };
 $("mais").innerHTML = ICO(I.mais); $("menos").innerHTML = ICO(I.menos); $("tudo").innerHTML = ICO(I.tudo); $("lista").innerHTML = ICO(I.gente); $("fecha").innerHTML = ICO(I.x);
 /* ---------- Avatares: troca o rosto em cena, sem recarregar ---------- */
-function ligarAvatares() { avLigar([{ nome: E.dono, sub: E.papel, rosto: E.personaDono }, ...AG.map((a) => ({ nome: a.nome, sub: a.cargo || a.equipe, rosto: E.rostos[a.id] || "" }))], tema !== "escuro", () => { const n = ler(avVeste(DADOS)); E.rostos = n.rostos; E.personaDono = n.personaDono; for (const id in LUGAR) { const l = LUGAR[id], p = id === "dono" ? E.personaDono : E.rostos[id]; if (!l.b) continue; const o = busto(p, l.nome, l.tam); viradas.splice(viradas.indexOf(o), 1); l.b.material.map = o.material.map; l.b.material.needsUpdate = true; } ligarAvatares(); if (aberto && aberto !== "lista" && aberto !== "mural" && !$("ficha").hidden) abrir(aberto); else if (aberto === "lista") lista(); }); }
+function ligarAvatares() { avLigar([{ nome: E.dono, sub: E.papel, rosto: E.personaDono }, ...AG.map((a) => ({ nome: a.nome, sub: a.cargo || a.equipe, rosto: E.rostos[a.id] || "" }))], tema !== "escuro", () => { const n = ler(avVeste(D0)); E.rostos = n.rostos; E.personaDono = n.personaDono; for (const id in LUGAR) { const l = LUGAR[id], p = id === "dono" ? E.personaDono : E.rostos[id]; if (!l.b) continue; const o = busto(p, l.nome, l.tam); viradas.splice(viradas.indexOf(o), 1); l.b.material.map = o.material.map; l.b.material.needsUpdate = true; } ligarAvatares(); if (aberto && aberto !== "lista" && aberto !== "mural" && !$("ficha").hidden) abrir(aberto); else if (aberto === "lista") lista(); }); }
 $("avatares").innerHTML = ICO("M10 11a4 4 0 100-8 4 4 0 000 8zM3 20c.5-4 3-6 7-6 1 0 1.900.100 2.700.400M15 17h6l-2-2M21 20h-6l2 2"); $("avatares").onclick = () => { ligarAvatares(); avAbrir(); }; ligarAvatares();
 /* ---------- No claude.ai, as trocas ficam no próprio link; fora dele, neste navegador ---------- */
 if (window.claude?.use) {
@@ -322,7 +324,26 @@ if (window.claude?.use) {
 
 $("mais").onclick = () => { soltar(); meta.d *= 0.78; limites(); }; $("menos").onclick = () => { soltar(); meta.d *= 1.28; limites(); }; $("tudo").onclick = () => { fechar(); inteiro(); }; $("lista").onclick = lista; $("fecha").onclick = () => { fechar(); inteiro(); };
 addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT") return; const k = { ArrowLeft: [-1.2, 0], ArrowRight: [1.2, 0], ArrowUp: [0, -1.2], ArrowDown: [0, 1.2] }[e.key]; if (k) { soltar(); meta.x += k[0]; meta.z += k[1]; limites(); } else if (e.key === "Escape") { fechar(); inteiro(); } });
-$("nome").textContent = E.nome; $("idade").textContent = "Retrato de " + dia(BASE) + ", " + hora(BASE) + (Date.now() - BASE > 12 * 36e5 ? ". Falta atualizar" : "");
+$("nome").textContent = E.nome; 
+
+/* ---------- Central: busca, ao vivo, alertas e passagens. O painel fica em central.ts; aqui está o que ele faz na cena ---------- */
+/** Troca os dados com a cena aberta. Quem entrou no time agora ganha mesa na próxima abertura. */
+CT.dados = (d) => {
+  const n = ler(avVeste(d)); n.agentes.forEach((a) => { const o = AG.find((x) => igual(x.nome, a.nome)); if (o) Object.assign(o, a, { id: o.id, persona: o.persona, extras: a.extras.filter((x) => !/^sem registro$/i.test(x[0])) }); }); const { agentes, rostos, personaDono, ...resto } = n; Object.assign(E, resto);
+  BASE = E.atualizado ?? Date.now(); ZERO = inicioDoDia(BASE); vezes = vezesDaBase(); PTS = pontos(E, vezes, BASE); PASSOS = passosDoDia(); LIGA = ligacoes(); feitas = vezes.filter((v) => v.estado === "feita").length; devidas = feitas + vezes.filter((v) => v.estado === "sem registro").length;
+  toca = false; vez++; limpar(); idx = PASSOS.length; for (const a of AG) if (LUGAR[a.id] && !sentados.length) LUGAR[a.id].b.visible = a.estado !== "fora"; muralM.material.map.dispose(); muralM.material.map = muralT(); muralM.material.needsUpdate = true; pintarAte(idx); if (modo === "dia") barraDia(); else if (modo === "rede") conexoes(); if (aberto && LUGAR[aberto]) { const m = { ...meta }; abrir(aberto); Object.assign(meta, m); }
+};
+CT.foco = (nomes, um) => { const ids = nomes.map((n) => achar(n)?.id).filter((i) => LUGAR[i]); toca = false; vez++; limpar(); idx = PASSOS.length; pintarAte(idx); $("ficha").hidden = true; aberto = ""; arcos.clear(); if (modo === "dia") barraDia(); if (!ids.length) { destacar(null); return inteiro(); } destacar(ids); if (um) { const l = LUGAR[ids[0]], c = l.cabeca.clone(); c.y -= 1; mirar(c, perto() + 3); onda(l.frente); } else inteiro(); };
+CT.abre = (nome) => { const a = achar(nome); if (a) abrir(a.id); };
+CT.abriu = (sim) => { if (!sim) { destacar(null); limpar(); inteiro(); } else if (!ctSo && !aberto && !sentados.length) inteiro(); };
+CT.leva = async (p) => {
+  const a = achar(p.agente), para = p.para === "*dono" ? "dono" : p.para === "*memoria" ? "memoria" : achar(p.para)?.id, l = a && LUGAR[a.id], q = LUGAR[para]; if (!l || !q || sentados.length) return; toca = false; const eu = ++vez; limpar(); $("ficha").hidden = true; aberto = ""; arcos.clear(); if (modo === "dia") barraDia(); destacar([a.id, para]); if (segue) { const v = Math.max(Math.abs(l.x - q.x) / Math.max(0.5, cam.aspect) * 1.9, Math.abs(l.z - q.z) * 1.1), meio = l.cabeca.clone().lerp(q.cabeca, 0.4); mirar(meio.setY(meio.y - 1), Math.max(perto() + 3, Math.min(estreito() ? 34 : 27, v + 14))); }
+  dizer(l.cabeca, `${a.nome} para ${nomeDe(para)}`, p.quando ? hora(p.quando) : "", p.texto); await espera(850); if (eu !== vez) return; if (a.id !== para) await viajar(a.id, q.frente, { doc: true, ms: 1900 }); if (eu !== vez) return; onda(q.frente); await espera(1400); if (eu !== vez) return; limpar(); destacar(null); inteiro();
+};
+for (const id in etiquetas) etiquetas[id].dataset.posto = id;
+const ligarCentral = () => ctLigar({ claro: tema !== "escuro", refaz: () => {}, postos: AG.map((a) => ({ id: a.id, nome: a.nome })) });
+if (window.claude?.use) window.claude.use("db").then(ctNuvem).catch(() => {});
+let recuo = 0, sobe = 0;
 
 /* ---------- Laço ---------- */
 function medir() { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(L, A, false); cam.aspect = L / A; cam.updateProjectionMatrix(); }
@@ -332,7 +353,7 @@ function quadro(agora) {
   for (const c in olho) olho[c] += (meta[c] - olho[c]) * k;
   cam.position.set(olho.x + Math.sin(olho.a) * Math.cos(olho.p) * olho.d, olho.y + Math.sin(olho.p) * olho.d, olho.z + Math.cos(olho.a) * Math.cos(olho.p) * olho.d); cam.lookAt(olho.x, olho.y, olho.z); cam.updateMatrixWorld();
   // Barras cobrem o rodapé: sobe um pouco a cena para o meio ficar livre.
-  cam.setViewOffset(L, A, 0, estreito() ? 0 : A * 0.035, L, A);
+  recuo += ((ctCaixa && L >= 760 ? -194 : 0) - recuo) * k; cam.setViewOffset(L, A, recuo, (sobe += ((estreito() ? (ctCaixa && L < 760 ? ctCaixa.offsetHeight / 2 - 50 : 0) : A * 0.035) - sobe) * k), L, A);
   const giro = olho.a; for (const o of viradas) o.rotation.y = giro;
   for (const id in LUGAR) { const l = LUGAR[id]; if (!l.b) continue; const on = !foco || foco.has(id), alvoC = on ? (tema === "escuro" && !l.vivo && !(foco && foco.has(id)) && id !== "dono" ? 0.72 : 1) : 0.42; corA.setScalar(alvoC); l.b.material.color.lerp(corA, k); l.brilho = Math.max(0, l.brilho - dt * 0.7); }
   sentados.forEach((s) => { const e = s.fala ? 1.08 : 1; s.o.scale.setScalar(s.o.scale.x + (e - s.o.scale.x) * k); });

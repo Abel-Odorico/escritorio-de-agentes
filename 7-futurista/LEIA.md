@@ -43,5 +43,5 @@ O que você trocou pela página vale mais que `personas.json` naquele navegador.
 
 ## Para quem programa
 
-`fonte/` tem o código. `base.html` é a página pronta, sem dados e sem rostos; `cena.js` é a lógica, `leitura.tsx` lê os dados, `pagina.html` é o estilo e `junta.mjs` é a referência de como `base.html` foi gerada.
+`fonte/` tem o código. `base.html` é a página pronta, sem dados e sem rostos; `cena.js` é a lógica, `leitura.tsx` lê os dados, `central.ts` tem a busca, o modo ao vivo, os alertas e as passagens, `pagina.html` é o estilo e `junta.mjs` é a referência de como `base.html` foi gerada.
 Licenças: three.js e ONNX Runtime (MIT), U2-Net (Apache 2.0).

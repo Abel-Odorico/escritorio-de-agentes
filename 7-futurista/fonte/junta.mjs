@@ -4,11 +4,11 @@ const mt=buildSync({entryPoints:['motor.src.mjs'],bundle:true,minify:true,write:
 fs.writeFileSync(S+'recorte/motor.js','/* onnxruntime-web 1.24.3, licença MIT, https://onnxruntime.ai */\nwindow.RECORTE_WASM="'+gz('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm')+'";\n'+mt);
 fs.writeFileSync(S+'recorte/modelo.js','/* U2-Net (u2netp), licença Apache 2.0, https://github.com/xuebinqin/U-2-Net */\nwindow.RECORTE_MODELO="'+gz('u2netp.onnx')+'";\n');
 const three='/* three.js 0.187.0, licença MIT, https://threejs.org */\n'+buildSync({entryPoints:['vendor.js'],bundle:true,minify:true,write:false,target:'es2021',legalComments:'none'}).outputFiles[0].text;
-const leitura='const DADOS = JSON.parse(document.getElementById("dados").textContent), RETRATOS = JSON.parse(document.getElementById("pessoas").textContent);\n'+transformSync(r('leitura.tsx'),{loader:'ts',target:'es2021',charset:'utf8'}).code;
+const leitura='const DADOS = JSON.parse(document.getElementById("dados").textContent), RETRATOS = JSON.parse(document.getElementById("pessoas").textContent);\n'+transformSync(r('leitura.tsx')+r('central.ts'),{loader:'ts',target:'es2021',charset:'utf8'}).code;
 const Q=JSON.parse(r('pessoas.json'));for(const [k,v] of Object.entries(Q.R))fs.writeFileSync(S+`personas/prontas/${k}.webp`,Buffer.from(v,'base64'));
 const inter=fs.readFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2').toString('base64');
 const fontes=`@font-face{font-family:Texto;font-weight:100 900;src:url(data:font/woff2;base64,${inter}) format("woff2")}\n@font-face{font-family:Manrope;font-weight:200 800;src:url(data:font/woff2;base64,${r('manrope.b64').trim()}) format("woff2")}`;
 const fim=s=>s.replace(/<\/script/gi,'<\\/script'),sub={FONTES:fontes,LOGOS:JSON.stringify(Q.L),MODULOS:r('modulos.json'),TEXTURAS:r('texturas.json'),THREE:fim(three),LEITURA:fim(leitura),CENA:fim(r('cena.js'))};
 fs.writeFileSync(S+'fonte/base.html',r('pagina.html').replace(/\/\*(FONTES|LOGOS|MODULOS|TEXTURAS|THREE|LEITURA|CENA)\*\//g,(_,k)=>sub[k]));
-for(const f of ['cena.js','pagina.html','leitura.tsx','vendor.js','junta.mjs','motor.src.mjs'])fs.copyFileSync(f,S+'fonte/'+f);
+for(const f of ['cena.js','pagina.html','leitura.tsx','central.ts','vendor.js','junta.mjs','motor.src.mjs'])fs.copyFileSync(f,S+'fonte/'+f);
 if(!fs.existsSync(S+'dados.json'))fs.copyFileSync('dados.json',S+'dados.json');for(const f of ['montar.mjs'])fs.copyFileSync(f,S+f);fs.copyFileSync('personas.json',S+'personas/personas.json');

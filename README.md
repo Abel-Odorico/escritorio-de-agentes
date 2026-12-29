@@ -19,21 +19,23 @@ Baixe o repositório em **Code > Download ZIP** e abra o `.html` da pasta que qu
 | `5-com-ambiente` | A 4, com o prédio do escritório | Sim |
 | `6-em-3d-andares` | Escritório 3D em andares | Não |
 | `7-futurista` | Escritório 3D futurista | Não |
-| `8-futurista-com-personas` | **A principal:** ao vivo, busca, alertas, passagens, painel de TV e tela grande | Não |
+| `8-futurista-com-personas` | **A principal:** troca de personas, painel de TV e tela grande | Não |
 
 | Versão 6 | Versão 5 | Versão 3 |
 |---|---|---|
 | ![](imagens/versao-6.jpg) | ![](imagens/versao-5.jpg) | ![](imagens/versao-3.jpg) |
 
-## O que a versão 8 faz
+## Busca, ao vivo, alertas e passagens
 
-- **Buscar agente** por nome, função ou equipe, e filtrar consumo, eventos e alertas por ele.
-- **Ao vivo**: relógio, próximas rotinas, quem está trabalhando e o que acabou de acontecer. O sinal no topo diz sempre de quando são os dados.
+Estão nas oito versões, no visual de cada uma. Nas versões 1 a 7, use os botões no alto da página; na 8, a busca e as abas.
+
+- **Buscar agente** por nome, função ou tarefa, e filtrar tudo por ele.
+- **Ao vivo**: relógio, próximas rotinas, quem está trabalhando e o que acabou de acontecer. O sinal diz sempre de quando são os dados e só mostra "Ao vivo" quando eles têm até 75 minutos.
 - **Alertas** de falha, rotina sem registro e custo acima do limite, que você ajusta em `limites`.
 - **Passagens**: a linha do tempo de quem entregou o quê para quem.
 - **Ver uma simulação**: tudo em movimento com fatos inventados, sempre marcado como simulação.
 
-Para o modo ao vivo, sirva a pasta `8-futurista-com-personas` em um site e grave ao lado da página um `ao-vivo.json`, no formato de `dados.json`, com `atualizadoEm`. A página confere o arquivo a cada minuto. Aberta direto do computador, use **Carregar dados**.
+Para o modo ao vivo, sirva a pasta da versão em um site e grave ao lado da página um `ao-vivo.json`, com os mesmos campos dos dados e com `atualizadoEm`. A página confere o arquivo a cada minuto. Aberta direto do computador, use **Carregar dados**. Dentro do Grok Bot, as versões 1 a 5 não buscam dados sozinhas: elas mudam quando o agente regrava o objeto `DADOS`.
 
 ## Usar com os seus agentes
 
